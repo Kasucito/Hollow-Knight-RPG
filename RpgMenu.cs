@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Collections.Generic;
-using GlobalEnums;
 using TMProOld;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -82,9 +81,7 @@ namespace HKRPG
                 {
                     SetStatsPageOpen(false);
                 }
-                else if (GameManager.instance != null &&
-                    GameManager.instance.gameState == GameState.PAUSED &&
-                    RpgMod.IsInventoryMenuOpen)
+                else if (RpgMod.IsInventoryMenuOpen)
                 {
                     SetStatsPageOpen(true);
                 }
@@ -564,9 +561,7 @@ namespace HKRPG
         {
             if (open)
             {
-                if (statsPageOpen || GameManager.instance == null ||
-                    GameManager.instance.gameState != GameState.PAUSED ||
-                    !RpgMod.IsInventoryMenuOpen)
+                if (statsPageOpen || !RpgMod.IsInventoryMenuOpen)
                 {
                     return;
                 }

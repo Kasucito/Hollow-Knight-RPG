@@ -16,7 +16,7 @@ namespace HKRPG
     {
         internal const string PluginGuid = "copilot.hollowknight.rpg";
         private const string PluginName = "Hollow Knight RPG";
-        private const string PluginVersion = "0.9.2";
+        private const string PluginVersion = "0.9.3";
 
         private static readonly FieldInfo AttackDurationField =
             typeof(HeroController).GetField("attackDuration", BindingFlags.Instance | BindingFlags.NonPublic);
