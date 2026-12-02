@@ -4,8 +4,8 @@
   <PropertyGroup>
     <TargetFramework>net472</TargetFramework>
     <LangVersion>latest</LangVersion>
-    <AssemblyName>HKRPG</AssemblyName>
-    <RootNamespace>HKRPG</RootNamespace>
+    <AssemblyName>HollowKnightRPG</AssemblyName>
+    <RootNamespace>HollowKnightRPG</RootNamespace>
     <HollowKnightPath Condition="'$(HollowKnightPath)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Hollow Knight</HollowKnightPath>
     <ManagedPath>$(HollowKnightPath)\hollow_knight_Data\Managed</ManagedPath>
     <OutputPath>bin\$(Configuration)\</OutputPath>

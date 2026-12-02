@@ -1,33 +1,43 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
-using TMProOld;
+using System.Reflection;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-namespace HKRPG
+namespace HollowKnightRPG
 {
     public sealed class RpgMenu : MonoBehaviour
     {
         private const KeyCode ToggleKey = KeyCode.F6;
+        private static readonly MethodInfo SetGamePausedMethod =
+            typeof(GameManager).GetMethod("SetPausedState", BindingFlags.Instance | BindingFlags.NonPublic);
         private static readonly StatKind[] StatKinds =
         {
             StatKind.Power,
             StatKind.Speed,
             StatKind.Vitality,
-            StatKind.Arcana
+            StatKind.Arcana,
+            StatKind.Luck
         };
-        private static readonly string[] StatNames = { "FUERZA", "RITMO", "VITALIDAD", "ARCANO" };
+        private static readonly string[] StatNames =
+        {
+            "FUERZA", "AGILIDAD", "VITALIDAD", "ALMA", "SUERTE"
+        };
         private static readonly string[] StatDescriptions =
         {
-            "DANO DE AGUJA Y RETROCESO CAUSADO",
-            "VELOCIDAD DE ATAQUE",
-            "REGENERACION, CONCENTRACION Y RESISTENCIA AL RETROCESO",
-            "DANO DE HECHIZOS Y CONSUMO DE ALMA"
+            "DANO DE AGUJA +2.5% POR PUNTO; RETROCESO +1%",
+            "GOLPES DE AGUIJON MAS RAPIDOS, HASTA 30%",
+            "1 MASCARA CADA 10 PUNTOS; MEJORA REGEN Y CONCENTRACION",
+            "HECHIZOS +3%; CONSUMO DE ALMA -1% POR PUNTO",
+            "EXP Y GEO +1% POR PUNTO, HASTA 30%"
         };
 
         private static RpgMenu instance;
         private static Sprite solidSprite;
+        private static Sprite roundedPanelSprite;
+        private static Sprite dialogueOrnamentSprite;
 
         private readonly List<FloatingToast> experienceToasts = new List<FloatingToast>();
         private bool statsPageOpen;
@@ -35,35 +45,47 @@ namespace HKRPG
         private bool pauseInputLockedByStatsMenu;
         private bool navigationLockedByStatsMenu;
         private bool previousPauseAllowed;
+        private bool pausedGameForStatsMenu;
         private bool previousNavigationEvents;
+        private bool inventoryMenuOpen;
         private GameObject previousSelectedObject;
         private bool submitArmed = true;
         private int lastActivatedFrame = -1;
         private int selectedStatIndex;
         private RectTransform statsRoot;
         private RectTransform statsPanel;
-        private TextMeshProUGUI levelLabel;
-        private TextMeshProUGUI experienceLabel;
-        private TextMeshProUGUI pointsLabel;
-        private TextMeshProUGUI benchNotice;
-        private TextMeshProUGUI[] statLabels;
-        private TextMeshProUGUI[] statDescriptions;
+        private Text levelLabel;
+        private Text experienceLabel;
+        private Text pointsLabel;
+        private Text benchNotice;
+        private Text summaryLabel;
+        private Text[] statLabels;
+        private Text[] statDescriptions;
         private Button[] statButtons;
         private Image[] statButtonImages;
-        private TextMeshProUGUI ascensionLabel;
+        private Image[] statAccents;
+        private Text ascensionLabel;
         private Button ascensionButton;
         private RectTransform experienceFill;
         private Canvas feedbackCanvas;
         private RectTransform feedbackRoot;
-        private TextMeshProUGUI levelToast;
+        private RectTransform levelToastRoot;
+        private Text levelToast;
+        private Text levelNumberLabel;
         private CanvasGroup levelToastGroup;
-        private Color levelToastColor;
         private Vector2 levelToastTargetPosition;
         private float levelToastStarted;
         private float levelToastExpires;
-        private TMP_FontAsset gameFont;
+        private RectTransform pointToastRoot;
+        private Text pointToast;
+        private Text mapZoneLabel;
+        private CanvasGroup pointToastGroup;
+        private Vector2 pointToastTargetPosition;
+        private float pointToastStarted;
+        private float pointToastExpires;
+        private Font gameFont;
         private float nativeFontSize = 32f;
-        private FontStyles nativeFontStyle = FontStyles.Normal;
+        private FontStyle nativeFontStyle = FontStyle.Normal;
 
         private void Awake()
         {
@@ -81,10 +103,15 @@ namespace HKRPG
                 {
                     SetStatsPageOpen(false);
                 }
-                else if (RpgMod.IsInventoryMenuOpen)
+                else if (CanOpenStatsPage())
                 {
                     SetStatsPageOpen(true);
                 }
+            }
+
+            if (statsPageOpen && HeroController.instance == null)
+            {
+                SetStatsPageOpen(false);
             }
 
             if (statsPageOpen)
@@ -103,6 +130,40 @@ namespace HKRPG
                 return instance != null &&
                     (instance.statsPageOpen || instance.restoreMenuInputPending);
             }
+        }
+
+        internal static bool IsInventoryMenuOpen
+        {
+            get
+            {
+                return instance != null && instance.inventoryMenuOpen;
+            }
+        }
+
+        internal static void SetInventoryMenuOpen(bool isOpen)
+        {
+            if (instance != null && !IsStatsPageOpen)
+            {
+                instance.inventoryMenuOpen = isOpen;
+            }
+        }
+
+        private static bool CanOpenStatsPage()
+        {
+            GameManager gameManager = GameManager.instance;
+            HeroController hero = HeroController.instance;
+            InputHandler inputHandler = InputHandler.Instance;
+            return hero != null &&
+                PlayerData.instance != null &&
+                gameManager != null &&
+                gameManager.IsGameplayScene() &&
+                gameManager.HasFinishedEnteringScene &&
+                !gameManager.IsInSceneTransition &&
+                !gameManager.IsGamePaused() &&
+                !IsInventoryMenuOpen &&
+                hero.acceptingInput &&
+                inputHandler != null &&
+                inputHandler.acceptingInput;
         }
 
         private void OnDestroy()
@@ -142,7 +203,10 @@ namespace HKRPG
                 RefreshStatsPage();
             }
 
-            bool submit = Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space) ||
+            bool submit = Input.GetKeyDown(KeyCode.Z) ||
+                Input.GetKeyDown(KeyCode.JoystickButton0) ||
+                Input.GetKeyDown(KeyCode.Return) ||
+                Input.GetKeyDown(KeyCode.Space) ||
                 (actions != null && actions.menuSubmit != null && actions.menuSubmit.WasPressed);
             if (!submit)
             {
@@ -163,14 +227,30 @@ namespace HKRPG
             }
         }
 
-        internal static void ShowLevelUp(int level, int levelsGained, int ascensionsGained)
+        internal static void ShowLevelUp(int level, int levelsGained)
         {
             if (instance == null || levelsGained <= 0)
             {
                 return;
             }
 
-            instance.CreateLevelToast(level, levelsGained, ascensionsGained);
+            instance.CreateLevelToast(level, levelsGained);
+        }
+
+        internal static void ShowBossPoint()
+        {
+            if (instance != null)
+            {
+                instance.ShowPointToast("+1 PUNTO POR JEFE");
+            }
+        }
+
+        internal static void ShowMapZoneLevel(bool visible)
+        {
+            if (instance != null)
+            {
+                instance.SetMapZoneLevelVisible(visible);
+            }
         }
 
         internal void Close()
@@ -178,6 +258,10 @@ namespace HKRPG
             if (statsPageOpen)
             {
                 SetStatsPageOpen(false);
+            }
+            if (pausedGameForStatsMenu)
+            {
+                SetGamePaused(false);
             }
             if (restoreMenuInputPending)
             {
@@ -205,9 +289,9 @@ namespace HKRPG
                 return;
             }
 
-            gameFont = TMP_FontAsset.defaultFontAsset;
+            gameFont = null;
             nativeFontSize = 32f;
-            nativeFontStyle = FontStyles.Normal;
+            nativeFontStyle = FontStyle.Normal;
             Canvas canvas = CreateStatsCanvas();
             if (canvas == null)
             {
@@ -215,7 +299,7 @@ namespace HKRPG
             }
 
             GameObject rootObject = new GameObject(
-                "HKRPG Statistics Overlay",
+                "HollowKnightRPG Statistics Overlay",
                 typeof(RectTransform),
                 typeof(CanvasRenderer),
                 typeof(Image));
@@ -227,7 +311,7 @@ namespace HKRPG
             statsRoot.offsetMax = Vector2.zero;
             Image dimmer = rootObject.GetComponent<Image>();
             dimmer.sprite = SolidSprite();
-            dimmer.color = new Color(0f, 0f, 0f, 0.65f);
+            dimmer.color = new Color(0f, 0f, 0f, 0.58f);
             dimmer.raycastTarget = true;
 
             CreateStatsPanel();
@@ -238,7 +322,7 @@ namespace HKRPG
         private Canvas CreateStatsCanvas()
         {
             GameObject canvasObject = new GameObject(
-                "HKRPG Statistics Canvas",
+                "HollowKnightRPG Statistics Canvas",
                 typeof(RectTransform),
                 typeof(Canvas),
                 typeof(CanvasScaler),
@@ -259,47 +343,52 @@ namespace HKRPG
         private void CreateStatsPanel()
         {
             GameObject panelObject = new GameObject(
-                "HKRPG Statistics Page",
+                "HollowKnightRPG Statistics Page",
                 typeof(RectTransform),
                 typeof(CanvasRenderer),
                 typeof(Image));
             panelObject.transform.SetParent(statsRoot, false);
             statsPanel = panelObject.GetComponent<RectTransform>();
-            statsPanel.anchorMin = new Vector2(0.15f, 0.10f);
-            statsPanel.anchorMax = new Vector2(0.85f, 0.90f);
+            statsPanel.anchorMin = new Vector2(0.13f, 0.04f);
+            statsPanel.anchorMax = new Vector2(0.87f, 0.96f);
             statsPanel.offsetMin = Vector2.zero;
             statsPanel.offsetMax = Vector2.zero;
             Image panelImage = panelObject.GetComponent<Image>();
-            panelImage.sprite = SolidSprite();
-            panelImage.color = new Color(0.018f, 0.024f, 0.038f, 0.98f);
+            panelImage.sprite = RoundedPanelSprite();
+            panelImage.type = Image.Type.Sliced;
+            panelImage.color = new Color(0.006f, 0.006f, 0.008f, 0.92f);
             panelImage.raycastTarget = true;
-            Outline panelOutline = panelObject.AddComponent<Outline>();
-            panelOutline.effectColor = new Color(0.62f, 0.49f, 0.28f, 0.9f);
-            panelOutline.effectDistance = new Vector2(2f, -2f);
-            panelOutline.useGraphicAlpha = false;
             panelObject.SetActive(true);
 
-            float headingSize = Mathf.Clamp(nativeFontSize * 1.25f, 44f, 56f);
+            Image topOrnament = CreateOrnamentImage(
+                statsPanel, "Dialogue Top Ornament", new Vector2(0.29f, 0.935f),
+                new Vector2(0.71f, 0.995f), false);
+            topOrnament.color = new Color(0.96f, 0.96f, 0.96f, 0.98f);
+            Image bottomOrnament = CreateOrnamentImage(
+                statsPanel, "Dialogue Bottom Ornament", new Vector2(0.29f, 0.005f),
+                new Vector2(0.71f, 0.05f), true);
+            bottomOrnament.color = new Color(0.96f, 0.96f, 0.96f, 0.9f);
+
+            float headingSize = Mathf.Clamp(nativeFontSize * 1.4f, 46f, 60f);
             float bodySize = Mathf.Clamp(nativeFontSize * 0.78f, 27f, 34f);
-            TextMeshProUGUI heading = CreateAnchoredLabel(
-                statsPanel, "Heading", "ESTADISTICAS", new Vector2(0.04f, 0.89f),
-                new Vector2(0.96f, 0.98f), headingSize, TextAlignmentOptions.Center);
-            heading.fontStyle = FontStyles.Bold;
-            heading.characterSpacing = 2f;
+            Text heading = CreateAnchoredLabel(
+                statsPanel, "Heading", "ESTADISTICAS", new Vector2(0.04f, 0.865f),
+                new Vector2(0.96f, 0.93f), headingSize, TextAnchor.MiddleCenter);
+            heading.fontStyle = FontStyle.Bold;
             heading.color = new Color(0.96f, 0.93f, 0.84f, 1f);
 
             levelLabel = CreateAnchoredLabel(
-                statsPanel, "Level", "", new Vector2(0.05f, 0.80f),
-                new Vector2(0.45f, 0.87f), bodySize, TextAlignmentOptions.MidlineLeft);
+                statsPanel, "Level", "", new Vector2(0.05f, 0.805f),
+                new Vector2(0.45f, 0.855f), bodySize, TextAnchor.MiddleLeft);
             experienceLabel = CreateAnchoredLabel(
-                statsPanel, "Experience", "", new Vector2(0.48f, 0.80f),
-                new Vector2(0.95f, 0.87f), bodySize, TextAlignmentOptions.MidlineRight);
+                statsPanel, "Experience", "", new Vector2(0.48f, 0.805f),
+                new Vector2(0.95f, 0.855f), bodySize, TextAnchor.MiddleRight);
 
             RectTransform expBarRect = CreateRect(
-                "Experience Bar", statsPanel, new Vector2(0.05f, 0.75f), new Vector2(0.95f, 0.78f));
+                "Experience Bar", statsPanel, new Vector2(0.05f, 0.78f), new Vector2(0.95f, 0.795f));
             Image expBar = expBarRect.gameObject.AddComponent<Image>();
             expBar.sprite = SolidSprite();
-            expBar.color = new Color(0.22f, 0.24f, 0.28f, 0.85f);
+            expBar.color = new Color(0.2f, 0.2f, 0.21f, 0.9f);
             expBar.raycastTarget = false;
             RectTransform fillRect = CreateRect(
                 "Experience Fill", expBarRect, Vector2.zero, Vector2.one);
@@ -307,32 +396,40 @@ namespace HKRPG
             fillRect.offsetMax = new Vector2(-2f, -2f);
             Image fill = fillRect.gameObject.AddComponent<Image>();
             fill.sprite = SolidSprite();
-            fill.color = new Color(0.86f, 0.68f, 0.36f, 1f);
+            fill.color = new Color(0.78f, 0.78f, 0.79f, 1f);
             fill.raycastTarget = false;
             experienceFill = fillRect;
 
             pointsLabel = CreateAnchoredLabel(
-                statsPanel, "Points", "", new Vector2(0.05f, 0.68f),
-                new Vector2(0.95f, 0.74f), bodySize * 0.86f, TextAlignmentOptions.MidlineLeft);
+                statsPanel, "Points", "", new Vector2(0.05f, 0.735f),
+                new Vector2(0.95f, 0.775f), bodySize * 0.82f, TextAnchor.MiddleLeft);
+            pointsLabel.fontStyle = FontStyle.Bold;
             benchNotice = CreateAnchoredLabel(
-                statsPanel, "Bench Notice", "", new Vector2(0.05f, 0.63f),
-                new Vector2(0.95f, 0.68f), bodySize * 0.72f, TextAlignmentOptions.MidlineLeft);
+                statsPanel, "Bench Notice", "", new Vector2(0.05f, 0.70f),
+                new Vector2(0.95f, 0.73f), bodySize * 0.78f, TextAnchor.MiddleLeft);
+            benchNotice.fontStyle = FontStyle.Bold;
 
             statButtons = new Button[StatKinds.Length];
             statButtonImages = new Image[StatKinds.Length];
-            statLabels = new TextMeshProUGUI[StatKinds.Length];
-            statDescriptions = new TextMeshProUGUI[StatKinds.Length];
+            statAccents = new Image[StatKinds.Length];
+            statLabels = new Text[StatKinds.Length];
+            statDescriptions = new Text[StatKinds.Length];
             for (int i = 0; i < StatKinds.Length; i++)
             {
-                float top = 0.60f - i * 0.105f;
+                float top = 0.68f - i * 0.085f;
                 RectTransform row = CreateRect(
                     "Stat " + StatNames[i],
                     statsPanel,
-                    new Vector2(0.035f, top - 0.09f),
+                    new Vector2(0.035f, top - 0.077f),
                     new Vector2(0.965f, top));
                 Image image = row.gameObject.AddComponent<Image>();
                 image.sprite = SolidSprite();
-                image.color = new Color(0.055f, 0.071f, 0.098f, 0.76f);
+                image.color = new Color(0.035f, 0.035f, 0.038f, 0.72f);
+
+                statAccents[i] = CreateDecorativeImage(
+                    row, "Selection Accent", new Vector2(0.006f, 0.14f),
+                    new Vector2(0.011f, 0.86f), new Color(0.78f, 0.78f, 0.8f, 0.95f));
+                statAccents[i].enabled = false;
 
                 Button button = row.gameObject.AddComponent<Button>();
                 ConfigureButton(button, image);
@@ -343,35 +440,47 @@ namespace HKRPG
 
                 statLabels[i] = CreateAnchoredLabel(
                     row, "Value", "", new Vector2(0.025f, 0.43f),
-                    new Vector2(0.975f, 0.98f), bodySize, TextAlignmentOptions.MidlineLeft);
+                    new Vector2(0.975f, 0.98f), bodySize, TextAnchor.MiddleLeft);
                 statDescriptions[i] = CreateAnchoredLabel(
                     row, "Description", "", new Vector2(0.04f, 0.04f),
-                    new Vector2(0.975f, 0.46f), bodySize * 0.62f, TextAlignmentOptions.MidlineLeft);
+                    new Vector2(0.975f, 0.46f),
+                    Mathf.Clamp(bodySize * 0.82f, 22f, 28f),
+                    TextAnchor.MiddleLeft);
+                statDescriptions[i].fontStyle = FontStyle.Bold;
             }
 
             RectTransform ascendRect = CreateRect(
-                "Ascension Option", statsPanel, new Vector2(0.035f, 0.075f), new Vector2(0.965f, 0.15f));
+                "Ascension Option", statsPanel, new Vector2(0.035f, 0.195f), new Vector2(0.965f, 0.245f));
             Image ascendImage = ascendRect.gameObject.AddComponent<Image>();
             ascendImage.sprite = SolidSprite();
-            ascendImage.color = new Color(0.055f, 0.071f, 0.098f, 0.76f);
+            ascendImage.color = new Color(0.035f, 0.035f, 0.038f, 0.72f);
             ascensionButton = ascendRect.gameObject.AddComponent<Button>();
             ConfigureButton(ascensionButton, ascendImage);
-            ascensionButton.onClick.AddListener(delegate { RpgMod.SpendAscensionPoint(); });
+            ascensionButton.onClick.AddListener(delegate { RpgMod.AscendAtBench(); });
             ascensionLabel = CreateAnchoredLabel(
                 ascendRect, "Description", "", new Vector2(0.025f, 0.06f),
-                new Vector2(0.975f, 0.94f), bodySize * 0.82f, TextAlignmentOptions.MidlineLeft);
+                new Vector2(0.975f, 0.94f), bodySize * 0.9f, TextAnchor.MiddleLeft);
+            ascensionLabel.fontStyle = FontStyle.Bold;
 
-            TextMeshProUGUI controls = CreateAnchoredLabel(
-                statsPanel, "Controls", "L3 / F6: CERRAR     ARRIBA / ABAJO: ELEGIR     A: ASIGNAR",
-                new Vector2(0.04f, 0.015f), new Vector2(0.96f, 0.065f),
-                Mathf.Clamp(bodySize * 0.56f, 18f, 23f), TextAlignmentOptions.Center);
+            summaryLabel = CreateAnchoredLabel(
+                statsPanel, "Summary", "", new Vector2(0.05f, 0.105f),
+                new Vector2(0.95f, 0.18f),
+                Mathf.Clamp(bodySize * 0.75f, 20f, 26f),
+                TextAnchor.MiddleLeft);
+            summaryLabel.fontStyle = FontStyle.Bold;
+            summaryLabel.color = new Color(0.87f, 0.87f, 0.87f, 1f);
+            Text controls = CreateAnchoredLabel(
+                statsPanel, "Controls", "L3 / F6: CERRAR     ARRIBA / ABAJO: ELEGIR     Z / A: ASIGNAR",
+                new Vector2(0.04f, 0.058f), new Vector2(0.96f, 0.092f),
+                Mathf.Clamp(bodySize * 0.75f, 21f, 26f), TextAnchor.MiddleCenter);
+            controls.fontStyle = FontStyle.Bold;
             RefreshStatsPage();
         }
 
         private void CreateFeedbackCanvas()
         {
             GameObject canvasObject = new GameObject(
-                "HKRPG Feedback",
+                "HollowKnightRPG Feedback",
                 typeof(RectTransform),
                 typeof(Canvas),
                 typeof(CanvasScaler),
@@ -436,16 +545,16 @@ namespace HKRPG
                 return;
             }
 
-            TextMeshProUGUI label = CreateLabel(
+            Text label = CreateLabel(
                 feedbackRoot, "Enemy EXP", "+" + amount + " EXP",
                 Mathf.Clamp(nativeFontSize * 0.62f, 22f, 38f),
-                TextAlignmentOptions.Center);
+                TextAnchor.MiddleCenter);
             label.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
             label.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             label.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             label.rectTransform.sizeDelta = new Vector2(260f, 56f);
             label.rectTransform.anchoredPosition = localPosition;
-            label.fontStyle = FontStyles.Bold;
+            label.fontStyle = FontStyle.Bold;
             label.color = Color.white;
 
             experienceToasts.Add(new FloatingToast
@@ -457,51 +566,185 @@ namespace HKRPG
             });
         }
 
-        private void CreateLevelToast(int level, int levels, int ascensions)
+        private void CreateLevelToast(int level, int levels)
         {
             if (feedbackRoot == null)
             {
                 return;
             }
 
-            if (levelToast == null)
+            if (levelToastRoot == null)
             {
+                GameObject toastObject = new GameObject(
+                    "Level Up Ornament",
+                    typeof(RectTransform),
+                    typeof(CanvasGroup));
+                toastObject.transform.SetParent(feedbackRoot, false);
+                levelToastRoot = toastObject.GetComponent<RectTransform>();
+                levelToastRoot.anchorMin = new Vector2(0.5f, 0.77f);
+                levelToastRoot.anchorMax = new Vector2(0.5f, 0.77f);
+                levelToastRoot.pivot = new Vector2(0.5f, 0.5f);
+                levelToastRoot.sizeDelta = new Vector2(860f, 220f);
+                levelToastGroup = toastObject.GetComponent<CanvasGroup>();
+                levelToastGroup.interactable = false;
+                levelToastGroup.blocksRaycasts = false;
+
+                Color ornamentColor = new Color(0.8f, 0.8f, 0.8f, 0.94f);
+                CreateDecorativeImage(
+                    levelToastRoot, "Level Left Rule", new Vector2(0.09f, 0.42f),
+                    new Vector2(0.29f, 0.432f), ornamentColor);
+                CreateDecorativeImage(
+                    levelToastRoot, "Level Right Rule", new Vector2(0.71f, 0.42f),
+                    new Vector2(0.91f, 0.432f), ornamentColor);
+                CreateDecorativeImage(
+                    levelToastRoot, "Level Left Detail", new Vector2(0.13f, 0.385f),
+                    new Vector2(0.25f, 0.393f), ornamentColor);
+                CreateDecorativeImage(
+                    levelToastRoot, "Level Right Detail", new Vector2(0.75f, 0.385f),
+                    new Vector2(0.87f, 0.393f), ornamentColor);
+
                 levelToast = CreateLabel(
-                    feedbackRoot, "Level Up", "", Mathf.Clamp(nativeFontSize * 0.98f, 36f, 54f),
-                    TextAlignmentOptions.Center);
-                levelToast.rectTransform.anchorMin = new Vector2(0.5f, 0.84f);
-                levelToast.rectTransform.anchorMax = new Vector2(0.5f, 0.84f);
-                levelToast.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-                levelToast.rectTransform.sizeDelta = new Vector2(900f, 140f);
-                levelToast.fontStyle = nativeFontStyle;
-                levelToastGroup = levelToast.gameObject.AddComponent<CanvasGroup>();
+                    levelToastRoot, "Level Up Caption", "",
+                    Mathf.Clamp(nativeFontSize * 1.15f, 38f, 46f),
+                    TextAnchor.MiddleCenter);
+                levelToast.rectTransform.anchorMin = new Vector2(0.08f, 0.72f);
+                levelToast.rectTransform.anchorMax = new Vector2(0.92f, 0.98f);
+                levelToast.rectTransform.offsetMin = Vector2.zero;
+                levelToast.rectTransform.offsetMax = Vector2.zero;
+                levelToast.fontStyle = FontStyle.Bold;
+                levelToast.color = new Color(0.96f, 0.93f, 0.84f, 1f);
+                AddTextShadow(levelToast);
+
+                levelNumberLabel = CreateLabel(
+                    levelToastRoot, "Level Number", "",
+                    Mathf.Clamp(nativeFontSize * 3.2f, 96f, 112f),
+                    TextAnchor.MiddleCenter);
+                levelNumberLabel.rectTransform.anchorMin = new Vector2(0.34f, 0.08f);
+                levelNumberLabel.rectTransform.anchorMax = new Vector2(0.66f, 0.76f);
+                levelNumberLabel.rectTransform.offsetMin = Vector2.zero;
+                levelNumberLabel.rectTransform.offsetMax = Vector2.zero;
+                levelNumberLabel.fontStyle = FontStyle.Bold;
+                levelNumberLabel.color = Color.white;
+                AddTextShadow(levelNumberLabel);
+
+                levelToastRoot.gameObject.SetActive(false);
             }
 
-            string message = "NIVEL " + level;
-            if (levels > 1)
+            if (pointToastRoot == null)
             {
-                message += "  +" + levels + " NIVELES";
+                CreatePointToast();
             }
-            message += "\n<size=65%>+" + levels + " PUNTO(S) DE ESTADISTICA";
-            if (ascensions > 0)
-            {
-                message += "  |  +" + ascensions + " DE ASCENSION";
-            }
-            message += "</size>";
-            levelToast.text = message;
-            levelToastColor = Color.white;
-            levelToast.color = levelToastColor;
-            levelToast.gameObject.SetActive(true);
+
+            levelToast.text = levels > 1 ? "NUEVOS NIVELES" : "NUEVO NIVEL";
+            levelNumberLabel.text = level.ToString();
+            levelToastRoot.gameObject.SetActive(true);
             levelToastStarted = Time.unscaledTime;
-            levelToastExpires = levelToastStarted + 2.7f;
+            levelToastExpires = levelToastStarted + 3f;
             levelToastTargetPosition = Vector2.zero;
-            levelToast.rectTransform.anchoredPosition =
-                levelToastTargetPosition + new Vector2(0f, -22f);
-            levelToast.rectTransform.localScale = Vector3.one * 0.88f;
+            levelToastRoot.anchoredPosition = levelToastTargetPosition + new Vector2(0f, -28f);
+            levelToastRoot.localScale = Vector3.one * 0.82f;
             if (levelToastGroup != null)
             {
                 levelToastGroup.alpha = 0f;
             }
+
+            ShowPointToast("+" + levels + (levels == 1
+                ? " PUNTO DE ESTADISTICA"
+                : " PUNTOS DE ESTADISTICA"));
+        }
+
+        private void ShowPointToast(string text)
+        {
+            if (feedbackRoot == null)
+            {
+                CreateFeedbackCanvas();
+            }
+
+            if (pointToastRoot == null)
+            {
+                CreatePointToast();
+            }
+
+            pointToast.text = text;
+            pointToastRoot.gameObject.SetActive(true);
+            pointToastStarted = Time.unscaledTime;
+            pointToastExpires = pointToastStarted + 3.2f;
+            pointToastTargetPosition = Vector2.zero;
+            pointToastRoot.anchoredPosition = pointToastTargetPosition + new Vector2(36f, 0f);
+            pointToastRoot.localScale = Vector3.one * 0.94f;
+            pointToastGroup.alpha = 0f;
+        }
+
+        private void SetMapZoneLevelVisible(bool visible)
+        {
+            if (!visible)
+            {
+                if (mapZoneLabel != null)
+                {
+                    mapZoneLabel.gameObject.SetActive(false);
+                }
+
+                return;
+            }
+
+            if (feedbackRoot == null)
+            {
+                CreateFeedbackCanvas();
+            }
+
+            if (mapZoneLabel == null)
+            {
+                mapZoneLabel = CreateAnchoredLabel(
+                    feedbackRoot,
+                    "Map Zone Level",
+                    "",
+                    new Vector2(0.55f, 0.93f),
+                    new Vector2(0.97f, 0.98f),
+                    Mathf.Clamp(nativeFontSize * 0.72f, 22f, 28f),
+                    TextAnchor.MiddleRight);
+                mapZoneLabel.fontStyle = FontStyle.Bold;
+                mapZoneLabel.color = new Color(0.96f, 0.93f, 0.84f, 1f);
+                AddTextShadow(mapZoneLabel);
+            }
+
+            ZoneLevelRange range = RpgMod.GetCurrentMapZoneRange();
+            mapZoneLabel.text = "NIVEL DE ZONA: " + range.Minimum + "-" + range.Maximum;
+            mapZoneLabel.gameObject.SetActive(true);
+        }
+
+        private void CreatePointToast()
+        {
+            GameObject toastObject = new GameObject(
+                "Stat Point Notice",
+                typeof(RectTransform),
+                typeof(CanvasGroup));
+            toastObject.transform.SetParent(feedbackRoot, false);
+            pointToastRoot = toastObject.GetComponent<RectTransform>();
+            pointToastRoot.anchorMin = new Vector2(0.97f, 0.055f);
+            pointToastRoot.anchorMax = new Vector2(0.97f, 0.055f);
+            pointToastRoot.pivot = new Vector2(1f, 0f);
+            pointToastRoot.sizeDelta = new Vector2(520f, 112f);
+            pointToastGroup = toastObject.GetComponent<CanvasGroup>();
+            pointToastGroup.interactable = false;
+            pointToastGroup.blocksRaycasts = false;
+            pointToast = CreateLabel(
+                pointToastRoot, "Point Notice Text", "", Mathf.Clamp(nativeFontSize * 0.72f, 24f, 30f),
+                TextAnchor.MiddleRight);
+            pointToast.rectTransform.anchorMin = new Vector2(0.04f, 0.08f);
+            pointToast.rectTransform.anchorMax = new Vector2(0.96f, 0.92f);
+            pointToast.rectTransform.offsetMin = Vector2.zero;
+            pointToast.rectTransform.offsetMax = Vector2.zero;
+            pointToast.fontStyle = FontStyle.Bold;
+            pointToast.color = new Color(0.96f, 0.93f, 0.84f, 1f);
+            AddTextShadow(pointToast);
+            toastObject.SetActive(false);
+        }
+
+        private static void AddTextShadow(Text label)
+        {
+            Shadow shadow = label.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0.01f, 0.01f, 0.01f, 0.95f);
+            shadow.effectDistance = new Vector2(2f, -2f);
         }
 
         private void UpdateFeedback()
@@ -530,12 +773,12 @@ namespace HKRPG
                     toast.StartPosition + Vector2.up * (elapsed * 38f);
             }
 
-            if (levelToast != null && levelToast.gameObject.activeSelf)
+            if (levelToastRoot != null && levelToastRoot.gameObject.activeSelf)
             {
                 float remaining = levelToastExpires - now;
                 if (remaining <= 0f)
                 {
-                    levelToast.gameObject.SetActive(false);
+                    levelToastRoot.gameObject.SetActive(false);
                 }
                 else
                 {
@@ -543,16 +786,38 @@ namespace HKRPG
                     float entrance = Mathf.Clamp01(elapsed / 0.32f);
                     float easedEntrance = 1f - Mathf.Pow(1f - entrance, 3f);
                     float fadeOut = Mathf.Clamp01(remaining / 0.42f);
-                    levelToast.rectTransform.anchoredPosition = Vector2.Lerp(
+                    levelToastRoot.anchoredPosition = Vector2.Lerp(
                         levelToastTargetPosition + new Vector2(0f, -22f),
                         levelToastTargetPosition,
                         easedEntrance);
-                    levelToast.rectTransform.localScale =
-                        Vector3.one * Mathf.Lerp(0.88f, 1f, easedEntrance);
+                    levelToastRoot.localScale = Vector3.one * Mathf.Lerp(0.82f, 1f, easedEntrance);
                     if (levelToastGroup != null)
                     {
                         levelToastGroup.alpha = Mathf.Min(easedEntrance, fadeOut);
                     }
+                }
+            }
+
+            if (pointToastRoot != null && pointToastRoot.gameObject.activeSelf)
+            {
+                float remaining = pointToastExpires - now;
+                if (remaining <= 0f)
+                {
+                    pointToastRoot.gameObject.SetActive(false);
+                }
+                else
+                {
+                    float elapsed = now - pointToastStarted;
+                    float entrance = Mathf.Clamp01(elapsed / 0.28f);
+                    float easedEntrance = 1f - Mathf.Pow(1f - entrance, 3f);
+                    float fadeOut = Mathf.Clamp01(remaining / 0.45f);
+                    pointToastRoot.anchoredPosition = Vector2.Lerp(
+                        pointToastTargetPosition + new Vector2(36f, 0f),
+                        pointToastTargetPosition,
+                        easedEntrance);
+                    pointToastRoot.localScale =
+                        Vector3.one * Mathf.Lerp(0.94f, 1f, easedEntrance);
+                    pointToastGroup.alpha = Mathf.Min(easedEntrance, fadeOut);
                 }
             }
         }
@@ -561,7 +826,7 @@ namespace HKRPG
         {
             if (open)
             {
-                if (statsPageOpen || !RpgMod.IsInventoryMenuOpen)
+                if (statsPageOpen || !CanOpenStatsPage())
                 {
                     return;
                 }
@@ -576,6 +841,12 @@ namespace HKRPG
                 }
 
                 statsPageOpen = true;
+                GameManager gameManager = GameManager.instance;
+                if (gameManager != null && !gameManager.IsGamePaused())
+                {
+                    pausedGameForStatsMenu = SetGamePaused(true);
+                }
+
                 InputHandler handler = InputHandler.Instance;
                 if (handler != null)
                 {
@@ -610,6 +881,10 @@ namespace HKRPG
                 if (statsRoot != null)
                 {
                     statsRoot.gameObject.SetActive(false);
+                }
+                if (pausedGameForStatsMenu)
+                {
+                    SetGamePaused(false);
                 }
                 if (navigationLockedByStatsMenu || pauseInputLockedByStatsMenu)
                 {
@@ -655,6 +930,55 @@ namespace HKRPG
             previousSelectedObject = null;
         }
 
+        private bool SetGamePaused(bool paused)
+        {
+            GameManager gameManager = GameManager.instance;
+            if (gameManager == null)
+            {
+                RpgMod.LogError("Cannot change game pause state: GameManager is unavailable.");
+                return false;
+            }
+            if (SetGamePausedMethod == null)
+            {
+                RpgMod.LogError("Cannot change game pause state: GameManager.SetPausedState was not found.");
+                return false;
+            }
+
+            try
+            {
+                SetGamePausedMethod.Invoke(gameManager, new object[] { paused });
+                if (paused)
+                {
+                    pausedGameForStatsMenu = true;
+                }
+
+                HeroController hero = HeroController.instance;
+                if (hero != null)
+                {
+                    if (paused)
+                    {
+                        hero.Pause();
+                    }
+                    else
+                    {
+                        hero.UnPause();
+                    }
+                }
+                if (!paused)
+                {
+                    pausedGameForStatsMenu = false;
+                }
+                return paused;
+            }
+            catch (TargetInvocationException exception)
+            {
+                RpgMod.LogError(
+                    "GameManager.SetPausedState failed.",
+                    exception.InnerException ?? exception);
+                return false;
+            }
+        }
+
         private void ActivateSelectedOption()
         {
             if (lastActivatedFrame == Time.frameCount)
@@ -672,7 +996,7 @@ namespace HKRPG
             }
             else if (RpgMod.IsAtBench())
             {
-                RpgMod.SpendAscensionPoint();
+                RpgMod.AscendAtBench();
             }
             RefreshStatsPage();
         }
@@ -684,22 +1008,42 @@ namespace HKRPG
                 return;
             }
 
-            levelLabel.text = "NIVEL " + RpgMod.SaveData.Level;
-            experienceLabel.text = "EXP  " + RpgMod.SaveData.Experience +
-                " / " + RpgMod.SaveData.ExperienceForNextLevel;
-            pointsLabel.text = "PUNTOS DE ESTADISTICA: " + RpgMod.SaveData.StatPoints +
-                "    ASCENSION: " + RpgMod.SaveData.AscensionPoints +
-                "    LIMITE: " + RpgMod.SaveData.StatCap;
+            levelLabel.text = "NIVEL " + RpgMod.SaveData.Level +
+                " / " + RpgMod.SaveData.LevelCap;
+            experienceLabel.text = RpgMod.SaveData.Level >= RpgMod.SaveData.LevelCap
+                ? "EXP " + RpgMod.SaveData.Experience
+                : "EXP " + RpgMod.SaveData.Experience + " / " +
+                    RpgMod.SaveData.ExperienceForNextLevel;
+
+            pointsLabel.text = "PUNTOS: " + RpgMod.SaveData.StatPoints;
             bool atBench = RpgMod.IsAtBench();
             benchNotice.text = atBench
                 ? "BANCO: PUEDES ASIGNAR PUNTOS"
                 : "SIENTATE EN UN BANCO PARA MODIFICAR TUS ESTADISTICAS";
             benchNotice.color = atBench
-                ? new Color(0.82f, 0.69f, 0.43f, 1f)
-                : new Color(0.72f, 0.72f, 0.74f, 0.92f);
+                ? new Color(0.9f, 0.9f, 0.9f, 1f)
+                : new Color(0.82f, 0.82f, 0.83f, 1f);
+            int worldEnemyResistance = Mathf.RoundToInt(
+                (1f - RpgMod.SaveData.WorldEnemyDamageReduction) * 100f);
+            summaryLabel.text =
+                "AGUJA +" + FormatPct(RpgMod.SaveData.PowerDamageBonus) +
+                "% | AGILIDAD +" + FormatPct(RpgMod.SaveData.AttackSpeedBonus) +
+                "% | HECHIZOS +" + FormatPct(RpgMod.SaveData.SpellDamageBonus) +
+                "% | ALMA -" + FormatPct(RpgMod.SaveData.SoulCostReduction) +
+                "%\nCONCENTRACION +" + FormatPct(RpgMod.SaveData.FocusSpeedBonus) +
+                "% | REGEN 1 MASCARA / " +
+                Mathf.RoundToInt(RpgMod.SaveData.RegenerationInterval) + " S | MASCARAS +" +
+                RpgMod.SaveData.VitalityBonusMasks + " | RETROCESO -" +
+                FormatPct(RpgMod.SaveData.VitalityKnockbackResistance) +
+                "% | EXP/GEO +" + FormatPct(RpgMod.SaveData.LuckRewardBonus) + "%" +
+                "\nENEMIGOS +" +
+                FormatPct(RpgMod.SaveData.WorldEnemyDamageMultiplier - 1f) +
+                "% DANO / +" + worldEnemyResistance + "% RESISTENCIA";
 
-            float progress = Mathf.Clamp01(
-                (float)RpgMod.SaveData.Experience / RpgMod.SaveData.ExperienceForNextLevel);
+            float progress = RpgMod.SaveData.Level >= RpgMod.SaveData.LevelCap
+                ? 1f
+                : Mathf.Clamp01(
+                    (float)RpgMod.SaveData.Experience / RpgMod.SaveData.ExperienceForNextLevel);
             if (experienceFill != null)
             {
                 experienceFill.anchorMax = new Vector2(progress, 1f);
@@ -712,38 +1056,53 @@ namespace HKRPG
                     (selectedStatIndex == i ? ">  " : "   ") +
                     StatNames[i] + "    " + value + " / " + RpgMod.SaveData.StatCap + "    +1";
                 statDescriptions[i].text = StatDescriptions[i];
+                statLabels[i].color = selectedStatIndex == i
+                    ? new Color(0.96f, 0.96f, 0.96f, 1f)
+                    : new Color(0.92f, 0.93f, 0.93f, 1f);
+                statDescriptions[i].color = new Color(0.86f, 0.86f, 0.86f, 1f);
                 statButtons[i].interactable =
                     atBench && RpgMod.SaveData.StatPoints > 0 && value < RpgMod.SaveData.StatCap;
+                statAccents[i].enabled = selectedStatIndex == i;
                 statButtonImages[i].color = selectedStatIndex == i
-                    ? new Color(0.22f, 0.17f, 0.095f, 0.98f)
-                    : new Color(0.055f, 0.071f, 0.098f, 0.76f);
+                    ? new Color(0.085f, 0.085f, 0.09f, 0.94f)
+                    : new Color(0.035f, 0.035f, 0.038f, 0.72f);
             }
 
-            bool canAscend = RpgMod.SaveData.AscensionPoints > 0 &&
-                RpgMod.SaveData.StatCap < 999;
+            bool canAscend = RpgMod.CanAffordAscension();
             ascensionButton.interactable = atBench && canAscend;
+
+            string ascensionText = RpgMod.SaveData.AscensionGeoCost > 0
+                ? "ASCENDER - " + RpgMod.SaveData.AscensionGeoCost + " GEO"
+                : "ASCENSION MAXIMA";
             ascensionLabel.text =
-                (selectedStatIndex == StatKinds.Length ? ">  " : "   ") +
-                "ASCENDER: +100 AL LIMITE DE ESTADISTICAS";
+                (selectedStatIndex == StatKinds.Length ? ">  " : "   ") + ascensionText;
             Image ascendImage = ascensionButton.targetGraphic as Image;
             if (ascendImage != null)
             {
                 ascendImage.color = selectedStatIndex == StatKinds.Length
-                    ? new Color(0.22f, 0.17f, 0.095f, 0.98f)
-                    : new Color(0.055f, 0.071f, 0.098f, 0.76f);
+                    ? new Color(0.085f, 0.085f, 0.09f, 0.94f)
+                    : new Color(0.035f, 0.035f, 0.038f, 0.72f);
             }
+            ascensionLabel.color = selectedStatIndex == StatKinds.Length
+                ? new Color(0.96f, 0.96f, 0.96f, 1f)
+                : new Color(0.84f, 0.84f, 0.84f, 1f);
         }
 
-        private TextMeshProUGUI CreateAnchoredLabel(
+        private static string FormatPct(float value)
+        {
+            return Mathf.RoundToInt(value * 100f).ToString();
+        }
+
+        private Text CreateAnchoredLabel(
             RectTransform parent,
             string name,
             string text,
             Vector2 anchorMin,
             Vector2 anchorMax,
             float fontSize,
-            TextAlignmentOptions alignment)
+            TextAnchor alignment)
         {
-            TextMeshProUGUI label = CreateLabel(parent, name, text, fontSize, alignment);
+            Text label = CreateLabel(parent, name, text, fontSize, alignment);
             label.rectTransform.anchorMin = anchorMin;
             label.rectTransform.anchorMax = anchorMax;
             label.rectTransform.offsetMin = Vector2.zero;
@@ -751,24 +1110,25 @@ namespace HKRPG
             return label;
         }
 
-        private TextMeshProUGUI CreateLabel(
+        private Text CreateLabel(
             RectTransform parent,
             string name,
             string text,
             float fontSize,
-            TextAlignmentOptions alignment)
+            TextAnchor alignment)
         {
             GameObject labelObject = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer));
             labelObject.transform.SetParent(parent, false);
-            TextMeshProUGUI label = labelObject.AddComponent<TextMeshProUGUI>();
+            Text label = labelObject.AddComponent<Text>();
             label.font = ResolveGameFont();
-            label.fontSize = fontSize;
+            label.fontSize = Mathf.RoundToInt(fontSize);
             label.fontStyle = nativeFontStyle;
             label.color = Color.white;
             label.alignment = alignment;
             label.text = text;
-            label.richText = true;
-            label.enableWordWrapping = true;
+            label.supportRichText = true;
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            label.verticalOverflow = VerticalWrapMode.Overflow;
             label.raycastTarget = false;
             return label;
         }
@@ -798,14 +1158,184 @@ namespace HKRPG
             return rect;
         }
 
-        private TMP_FontAsset ResolveGameFont()
+        private static Image CreateDecorativeImage(
+            RectTransform parent,
+            string name,
+            Vector2 anchorMin,
+            Vector2 anchorMax,
+            Color color,
+            float rotation = 0f)
+        {
+            RectTransform rect = CreateRect(name, parent, anchorMin, anchorMax);
+            rect.localRotation = Quaternion.Euler(0f, 0f, rotation);
+            Image image = rect.gameObject.AddComponent<Image>();
+            image.sprite = SolidSprite();
+            image.color = color;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        private static Image CreateOrnamentImage(
+            RectTransform parent,
+            string name,
+            Vector2 anchorMin,
+            Vector2 anchorMax,
+            bool flip)
+        {
+            RectTransform rect = CreateRect(name, parent, anchorMin, anchorMax);
+            if (flip)
+            {
+                rect.localRotation = Quaternion.Euler(0f, 0f, 180f);
+            }
+
+            Image image = rect.gameObject.AddComponent<Image>();
+            image.sprite = DialogueOrnamentSprite();
+            image.color = Color.white;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        private static Sprite DialogueOrnamentSprite()
+        {
+            if (dialogueOrnamentSprite != null)
+            {
+                return dialogueOrnamentSprite;
+            }
+
+            const int width = 512;
+            const int height = 64;
+            Color[] pixels = new Color[width * height];
+            Color ornament = Color.white;
+            Vector2[][] curves =
+            {
+                new[] { new Vector2(256f, 31f), new Vector2(246f, 40f), new Vector2(235f, 43f), new Vector2(226f, 30f) },
+                new[] { new Vector2(226f, 30f), new Vector2(212f, 12f), new Vector2(196f, 18f), new Vector2(202f, 32f) },
+                new[] { new Vector2(202f, 32f), new Vector2(207f, 45f), new Vector2(222f, 41f), new Vector2(216f, 28f) },
+                new[] { new Vector2(226f, 30f), new Vector2(211f, 46f), new Vector2(194f, 48f), new Vector2(178f, 33f) },
+                new[] { new Vector2(178f, 33f), new Vector2(162f, 19f), new Vector2(148f, 22f), new Vector2(153f, 34f) },
+                new[] { new Vector2(153f, 34f), new Vector2(159f, 46f), new Vector2(174f, 42f), new Vector2(168f, 31f) },
+                new[] { new Vector2(178f, 33f), new Vector2(158f, 47f), new Vector2(135f, 47f), new Vector2(117f, 34f) },
+                new[] { new Vector2(117f, 34f), new Vector2(102f, 20f), new Vector2(88f, 24f), new Vector2(93f, 36f) },
+                new[] { new Vector2(93f, 36f), new Vector2(99f, 47f), new Vector2(112f, 43f), new Vector2(106f, 33f) },
+                new[] { new Vector2(117f, 34f), new Vector2(94f, 45f), new Vector2(72f, 45f), new Vector2(52f, 33f) },
+                new[] { new Vector2(52f, 33f), new Vector2(39f, 25f), new Vector2(29f, 30f), new Vector2(35f, 38f) },
+                new[] { new Vector2(35f, 38f), new Vector2(42f, 46f), new Vector2(52f, 41f), new Vector2(47f, 34f) },
+                new[] { new Vector2(52f, 33f), new Vector2(32f, 28f), new Vector2(18f, 30f), new Vector2(8f, 34f) }
+            };
+
+            for (int i = 0; i < curves.Length; i++)
+            {
+                Vector2[] curve = curves[i];
+                DrawBezier(pixels, width, height, curve[0], curve[1], curve[2], curve[3], ornament);
+                DrawBezier(
+                    pixels, width, height,
+                    MirrorPoint(curve[0], width), MirrorPoint(curve[1], width),
+                    MirrorPoint(curve[2], width), MirrorPoint(curve[3], width), ornament);
+            }
+
+            DrawBezier(
+                pixels, width, height, new Vector2(256f, 26f), new Vector2(244f, 34f),
+                new Vector2(248f, 48f), new Vector2(256f, 56f), ornament);
+            DrawBezier(
+                pixels, width, height, new Vector2(256f, 26f), new Vector2(268f, 34f),
+                new Vector2(264f, 48f), new Vector2(256f, 56f), ornament);
+            DrawBezier(
+                pixels, width, height, new Vector2(248f, 39f), new Vector2(250f, 31f),
+                new Vector2(262f, 31f), new Vector2(264f, 39f), ornament);
+            DrawBezier(
+                pixels, width, height, new Vector2(248f, 39f), new Vector2(251f, 46f),
+                new Vector2(261f, 46f), new Vector2(264f, 39f), ornament);
+
+            Texture2D texture = new Texture2D(width, height, TextureFormat.ARGB32, false);
+            texture.name = "HollowKnightRPG Dialogue Ornament";
+            texture.filterMode = FilterMode.Bilinear;
+            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.SetPixels(pixels);
+            texture.Apply(false, true);
+            dialogueOrnamentSprite = Sprite.Create(
+                texture, new Rect(0f, 0f, width, height), new Vector2(0.5f, 0.5f), 100f);
+            dialogueOrnamentSprite.name = "HollowKnightRPG Dialogue Ornament";
+            return dialogueOrnamentSprite;
+        }
+
+        private static Vector2 MirrorPoint(Vector2 point, int width)
+        {
+            return new Vector2(width - point.x, point.y);
+        }
+
+        private static void DrawBezier(
+            Color[] pixels,
+            int width,
+            int height,
+            Vector2 start,
+            Vector2 control1,
+            Vector2 control2,
+            Vector2 end,
+            Color color)
+        {
+            Vector2 previous = start;
+            const int steps = 80;
+            for (int i = 1; i <= steps; i++)
+            {
+                float t = i / (float)steps;
+                float inverse = 1f - t;
+                Vector2 point =
+                    inverse * inverse * inverse * start +
+                    3f * inverse * inverse * t * control1 +
+                    3f * inverse * t * t * control2 +
+                    t * t * t * end;
+                DrawLine(pixels, width, height, previous, point, color);
+                previous = point;
+            }
+        }
+
+        private static void DrawLine(
+            Color[] pixels,
+            int width,
+            int height,
+            Vector2 start,
+            Vector2 end,
+            Color color)
+        {
+            float distance = Vector2.Distance(start, end);
+            int steps = Mathf.Max(1, Mathf.CeilToInt(distance * 1.5f));
+            for (int i = 0; i <= steps; i++)
+            {
+                Vector2 point = Vector2.Lerp(start, end, i / (float)steps);
+                int centerX = Mathf.RoundToInt(point.x);
+                int centerY = Mathf.RoundToInt(point.y);
+                for (int y = centerY - 1; y <= centerY + 1; y++)
+                {
+                    for (int x = centerX - 1; x <= centerX + 1; x++)
+                    {
+                        if (x >= 0 && x < width && y >= 0 && y < height)
+                        {
+                            pixels[y * width + x] = color;
+                        }
+                    }
+                }
+            }
+        }
+
+        private Font ResolveGameFont()
         {
             if (gameFont != null)
             {
                 return gameFont;
             }
 
-            gameFont = TMP_FontAsset.defaultFontAsset;
+            gameFont = Font.CreateDynamicFontFromOSFont(
+                "Georgia",
+                Mathf.RoundToInt(nativeFontSize));
+            if (gameFont == null)
+            {
+                gameFont = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            }
+
+            if (gameFont == null)
+            {
+                RpgMod.LogWarning("Georgia and the built-in Arial font could not be loaded for the RPG menu.");
+            }
             return gameFont;
         }
 
@@ -821,9 +1351,58 @@ namespace HKRPG
             return solidSprite;
         }
 
+        private static Sprite RoundedPanelSprite()
+        {
+            if (roundedPanelSprite != null)
+            {
+                return roundedPanelSprite;
+            }
+
+            const int textureSize = 128;
+            const float cornerRadius = 32f;
+            const float featherSize = 12f;
+            float halfSize = textureSize * 0.5f;
+            Color[] pixels = new Color[textureSize * textureSize];
+            for (int y = 0; y < textureSize; y++)
+            {
+                for (int x = 0; x < textureSize; x++)
+                {
+                    float qx = Mathf.Abs(x + 0.5f - halfSize) - (halfSize - cornerRadius);
+                    float qy = Mathf.Abs(y + 0.5f - halfSize) - (halfSize - cornerRadius);
+                    float outsideX = Mathf.Max(qx, 0f);
+                    float outsideY = Mathf.Max(qy, 0f);
+                    float signedDistance =
+                        Mathf.Sqrt(outsideX * outsideX + outsideY * outsideY) +
+                        Mathf.Min(Mathf.Max(qx, qy), 0f) -
+                        cornerRadius;
+                    float alpha = 1f - Mathf.SmoothStep(0f, featherSize, signedDistance);
+                    pixels[y * textureSize + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+
+            Texture2D texture = new Texture2D(textureSize, textureSize, TextureFormat.ARGB32, false);
+            texture.name = "HollowKnightRPG Soft Rounded Panel";
+            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.filterMode = FilterMode.Bilinear;
+            texture.SetPixels(pixels);
+            texture.Apply(false, true);
+
+            float border = cornerRadius + featherSize;
+            roundedPanelSprite = Sprite.Create(
+                texture,
+                new Rect(0f, 0f, textureSize, textureSize),
+                new Vector2(0.5f, 0.5f),
+                100f,
+                0,
+                SpriteMeshType.FullRect,
+                new Vector4(border, border, border, border));
+            roundedPanelSprite.name = "HollowKnightRPG Soft Rounded Panel";
+            return roundedPanelSprite;
+        }
+
         private sealed class FloatingToast
         {
-            internal TextMeshProUGUI Label;
+            internal Text Label;
             internal Vector2 StartPosition;
             internal float StartTime;
             internal float Duration;
