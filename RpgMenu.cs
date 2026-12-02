@@ -28,10 +28,10 @@ namespace HollowKnightRPG
         private static readonly string[] StatDescriptions =
         {
             "DANO DE AGUJA +2.5% POR PUNTO; RETROCESO +1%",
-            "GOLPES DE AGUIJON MAS RAPIDOS, HASTA 30%",
-            "1 MASCARA CADA 10 PUNTOS; MEJORA REGEN Y CONCENTRACION",
+            "GOLPES DE AGUIJON MAS RAPIDOS, HASTA 50%",
+            "1 MASCARA CADA 10 PUNTOS, HASTA 5; MEJORA REGEN Y CONCENTRACION",
             "HECHIZOS +3%; CONSUMO DE ALMA -1% POR PUNTO",
-            "EXP Y GEO +1% POR PUNTO, HASTA 30%"
+            "EXP Y GEO +1% POR PUNTO, HASTA 50%"
         };
 
         private static RpgMenu instance;
@@ -153,17 +153,21 @@ namespace HollowKnightRPG
             GameManager gameManager = GameManager.instance;
             HeroController hero = HeroController.instance;
             InputHandler inputHandler = InputHandler.Instance;
+            if (hero == null || PlayerData.instance == null || gameManager == null)
+            {
+                return false;
+            }
+
             bool atBench = RpgMod.IsAtBench();
-            return hero != null &&
-                PlayerData.instance != null &&
-                gameManager != null &&
-                gameManager.IsGameplayScene() &&
+            bool gameplayInputAvailable = !gameManager.IsGamePaused() &&
+                hero.acceptingInput &&
+                inputHandler != null &&
+                inputHandler.acceptingInput;
+            return gameManager.IsGameplayScene() &&
                 gameManager.HasFinishedEnteringScene &&
                 !gameManager.IsInSceneTransition &&
-                !gameManager.IsGamePaused() &&
                 !IsInventoryMenuOpen &&
-                inputHandler != null &&
-                (atBench || (hero.acceptingInput && inputHandler.acceptingInput));
+                (atBench || gameplayInputAvailable);
         }
 
         private void OnDestroy()

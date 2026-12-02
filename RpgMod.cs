@@ -265,7 +265,7 @@ namespace HollowKnightRPG
                 return true;
             }
 
-            return benchRestConfirmed && RpgMenu.IsStatsPageOpen;
+            return benchRestConfirmed && (RpgMenu.IsStatsPageOpen || IsNearBench());
         }
 
         private static bool IsNearBench()

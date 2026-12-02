@@ -7,12 +7,12 @@ Prototipo de progresion RPG para Hollow Knight original. Se carga como plugin de
 - Menu independiente de **Estadisticas**, que se abre con `F6` o L3 (`JoystickButton8`) solo durante el juego, no desde el inventario, mapa, amuletos ni otros menus. Pausa la simulacion al abrirse y la reanuda al cerrarlo. La tecla `Z` o `A` en el mando confirma la opcion seleccionada. El panel tiene esquinas redondeadas, bordes suavizados y fondo negro, con fuente Georgia para representar bien los simbolos, incluido `%`.
 - Las mejoras de estadisticas y ascension solo se pueden asignar sentado en un banco. El menu informa cuando el jugador no esta en un banco y desactiva las opciones.
 - El nivel RPG actual aparece en el texto de cada espacio de guardado del selector de partidas. Como el progreso RPG se guarda globalmente en la configuracion de BepInEx, todos los espacios muestran el mismo nivel.
-- Cinco estadisticas, con limite de 30 puntos por rama:
-  - **Fuerza:** +2,5% al dano de aguja y +1% al retroceso causado por punto; maximos de 75% y 30%.
-  - **Agilidad:** +1% a la velocidad de ataque por punto, hasta 30%.
-  - **Vitalidad:** +1 mascara cada 10 puntos (maximo 3), +1% a la velocidad de concentracion por punto, regeneracion de una mascara cada 30 a 15 segundos y hasta 30% de resistencia al retroceso.
-  - **Alma:** +3% al dano de hechizos y -1% al coste de alma por punto; maximos de 90% y 30%.
-  - **Suerte:** +1% de EXP y Geo al derrotar enemigos por punto, hasta 30%.
+- Cinco estadisticas, con limite de 50 puntos por rama:
+  - **Fuerza:** +2,5% al dano de aguja y +1% al retroceso causado por punto; maximos de 125% y 50%.
+  - **Agilidad:** +1% a la velocidad de ataque por punto, hasta 50%.
+  - **Vitalidad:** +1 mascara cada 10 puntos (maximo 5), +1% a la velocidad de concentracion por punto, regeneracion de una mascara cada 30 a 5 segundos y hasta 50% de resistencia al retroceso.
+  - **Alma:** +3% al dano de hechizos y -1% al coste de alma por punto; maximos de 150% y 50%.
+  - **Suerte:** +1% de EXP y Geo al derrotar enemigos por punto, hasta 50%.
 - El nivel maximo es 50. Cada nivel ganado concede 1 punto de estadistica; cada jefe unico derrotado por primera vez concede otro, hasta 47 jefes. No se conceden EXP ni puntos de jefe en Godhome, los Panteones o el Salon de Dioses.
 - Se requieren `100 + 12 * (nivel - 1)` EXP para el siguiente nivel. Al llegar al tope actual (niveles 10, 20, 30 y 40), la EXP adicional queda guardada hasta ascender en un banco. Los ascensos cuestan 200, 400, 600 y 800 Geo, respectivamente, y desbloquean el siguiente tramo hasta el nivel 50.
 - El mapa muestra el rango de nivel recomendado de la zona: 1-5 en Bocasucia/Cruces Olvidados; 6-10 en Sendero Verde/Cañon Nublado; 11-16 en Paramos Fungicos, Ciudad oeste y base de Cumbre de Cristal; 17-24 en Canales Reales, Tierras de Reposo, Cuenca Antigua y Ciudad este; 25-32 en Nido Profundo, Limites del Reino, Jardines de la Reina y Acantilados; 33-40 en Colmena, Abismo, Palacio Blanco y Cruces Infectados; 41-50 en Coliseo, Grimm y Godhome.
