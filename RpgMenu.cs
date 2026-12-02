@@ -153,6 +153,7 @@ namespace HollowKnightRPG
             GameManager gameManager = GameManager.instance;
             HeroController hero = HeroController.instance;
             InputHandler inputHandler = InputHandler.Instance;
+            bool atBench = RpgMod.IsAtBench();
             return hero != null &&
                 PlayerData.instance != null &&
                 gameManager != null &&
@@ -161,9 +162,8 @@ namespace HollowKnightRPG
                 !gameManager.IsInSceneTransition &&
                 !gameManager.IsGamePaused() &&
                 !IsInventoryMenuOpen &&
-                hero.acceptingInput &&
                 inputHandler != null &&
-                inputHandler.acceptingInput;
+                (atBench || (hero.acceptingInput && inputHandler.acceptingInput));
         }
 
         private void OnDestroy()
