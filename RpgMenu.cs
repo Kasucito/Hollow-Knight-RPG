@@ -40,6 +40,8 @@ namespace HollowKnightRPG
         private static Sprite dialogueOrnamentSprite;
 
         private readonly List<FloatingToast> experienceToasts = new List<FloatingToast>();
+        private readonly List<UpgradeSparkle> upgradeSparkles = new List<UpgradeSparkle>();
+        private static bool warnedMissingUiAudio;
         private bool statsPageOpen;
         private bool restoreMenuInputPending;
         private bool pauseInputLockedByStatsMenu;
@@ -102,10 +104,15 @@ namespace HollowKnightRPG
                 if (statsPageOpen)
                 {
                     SetStatsPageOpen(false);
+                    PlayUiSound(UiSound.Cancel);
                 }
                 else if (CanOpenStatsPage())
                 {
                     SetStatsPageOpen(true);
+                    if (statsPageOpen)
+                    {
+                        PlayUiSound(UiSound.Submit);
+                    }
                 }
             }
 
@@ -187,6 +194,7 @@ namespace HollowKnightRPG
             if (cancel || Input.GetKeyDown(KeyCode.Escape))
             {
                 SetStatsPageOpen(false);
+                PlayUiSound(UiSound.Cancel);
                 return;
             }
 
@@ -199,12 +207,14 @@ namespace HollowKnightRPG
                 selectedStatIndex =
                     (selectedStatIndex + StatKinds.Length) % (StatKinds.Length + 1);
                 RefreshStatsPage();
+                PlayUiSound(UiSound.Select);
             }
             else if (moveDown)
             {
                 selectedStatIndex =
                     (selectedStatIndex + 1) % (StatKinds.Length + 1);
                 RefreshStatsPage();
+                PlayUiSound(UiSound.Select);
             }
 
             bool submit = Input.GetKeyDown(KeyCode.Z) ||
@@ -437,8 +447,8 @@ namespace HollowKnightRPG
 
                 Button button = row.gameObject.AddComponent<Button>();
                 ConfigureButton(button, image);
-                StatKind stat = StatKinds[i];
-                button.onClick.AddListener(delegate { RpgMod.SpendStatPoint(stat); });
+                int statIndex = i;
+                button.onClick.AddListener(delegate { ActivateOption(statIndex); });
                 statButtons[i] = button;
                 statButtonImages[i] = image;
 
@@ -460,7 +470,7 @@ namespace HollowKnightRPG
             ascendImage.color = new Color(0.035f, 0.035f, 0.038f, 0.72f);
             ascensionButton = ascendRect.gameObject.AddComponent<Button>();
             ConfigureButton(ascensionButton, ascendImage);
-            ascensionButton.onClick.AddListener(delegate { RpgMod.AscendAtBench(); });
+            ascensionButton.onClick.AddListener(delegate { ActivateOption(StatKinds.Length); });
             ascensionLabel = CreateAnchoredLabel(
                 ascendRect, "Description", "", new Vector2(0.025f, 0.06f),
                 new Vector2(0.975f, 0.94f), bodySize * 0.9f, TextAnchor.MiddleLeft);
@@ -754,6 +764,32 @@ namespace HollowKnightRPG
         private void UpdateFeedback()
         {
             float now = Time.unscaledTime;
+            for (int i = upgradeSparkles.Count - 1; i >= 0; i--)
+            {
+                UpgradeSparkle sparkle = upgradeSparkles[i];
+                if (sparkle.Image == null)
+                {
+                    upgradeSparkles.RemoveAt(i);
+                    continue;
+                }
+
+                float progress = (now - sparkle.StartTime) / sparkle.Duration;
+                if (progress >= 1f)
+                {
+                    Destroy(sparkle.Image.gameObject);
+                    upgradeSparkles.RemoveAt(i);
+                    continue;
+                }
+
+                float eased = 1f - Mathf.Pow(1f - Mathf.Clamp01(progress), 3f);
+                RectTransform rect = sparkle.Image.rectTransform;
+                rect.anchoredPosition = sparkle.Direction * Mathf.Lerp(8f, 42f, eased);
+                rect.localScale = Vector3.one * Mathf.Lerp(0.9f, 0.1f, progress);
+                Color color = sparkle.Color;
+                color.a = 1f - progress;
+                sparkle.Image.color = color;
+            }
+
             for (int i = experienceToasts.Count - 1; i >= 0; i--)
             {
                 FloatingToast toast = experienceToasts[i];
@@ -985,24 +1021,100 @@ namespace HollowKnightRPG
 
         private void ActivateSelectedOption()
         {
+            ActivateOption(selectedStatIndex);
+        }
+
+        private void ActivateOption(int optionIndex)
+        {
             if (lastActivatedFrame == Time.frameCount)
             {
                 return;
             }
             lastActivatedFrame = Time.frameCount;
+            selectedStatIndex = Mathf.Clamp(optionIndex, 0, StatKinds.Length);
 
+            bool succeeded;
             if (selectedStatIndex < StatKinds.Length)
             {
-                if (RpgMod.IsAtBench())
+                succeeded = RpgMod.SpendStatPoint(StatKinds[selectedStatIndex]);
+                if (succeeded && statButtons != null)
                 {
-                    RpgMod.SpendStatPoint(StatKinds[selectedStatIndex]);
+                    CreateUpgradeFlash(statButtons[selectedStatIndex].GetComponent<RectTransform>());
                 }
             }
-            else if (RpgMod.IsAtBench())
+            else
             {
-                RpgMod.AscendAtBench();
+                succeeded = RpgMod.AscendAtBench();
+                if (succeeded && ascensionButton != null)
+                {
+                    CreateUpgradeFlash(ascensionButton.GetComponent<RectTransform>());
+                }
             }
+
+            PlayUiSound(succeeded ? UiSound.Submit : UiSound.Cancel);
             RefreshStatsPage();
+        }
+
+        private void CreateUpgradeFlash(RectTransform target)
+        {
+            if (target == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < 8; i++)
+            {
+                float angle = i * 45f * Mathf.Deg2Rad;
+                Vector2 direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                RectTransform rect = CreateRect(
+                    "Stat Upgrade Sparkle",
+                    target,
+                    new Vector2(0.5f, 0.5f),
+                    new Vector2(0.5f, 0.5f));
+                rect.sizeDelta = new Vector2(i % 2 == 0 ? 8f : 5f, i % 2 == 0 ? 8f : 5f);
+                rect.localRotation = Quaternion.Euler(0f, 0f, i % 2 == 0 ? 45f : 0f);
+                Image image = rect.gameObject.AddComponent<Image>();
+                image.sprite = SolidSprite();
+                image.color = i % 2 == 0
+                    ? new Color(1f, 0.91f, 0.64f, 1f)
+                    : Color.white;
+                image.raycastTarget = false;
+                upgradeSparkles.Add(new UpgradeSparkle
+                {
+                    Image = image,
+                    Direction = direction,
+                    Color = image.color,
+                    StartTime = Time.unscaledTime,
+                    Duration = 0.42f
+                });
+            }
+        }
+
+        private static void PlayUiSound(UiSound sound)
+        {
+            UIManager manager = UIManager.instance;
+            if (manager == null || manager.uiAudioPlayer == null)
+            {
+                if (!warnedMissingUiAudio)
+                {
+                    warnedMissingUiAudio = true;
+                    RpgMod.LogWarning("Hollow Knight UI audio is unavailable; RPG menu sounds were skipped.");
+                }
+                return;
+            }
+
+            switch (sound)
+            {
+                case UiSound.Select:
+                    manager.uiAudioPlayer.PlaySelect();
+                    break;
+                case UiSound.Submit:
+                    manager.uiAudioPlayer.PlaySubmit();
+                    break;
+                case UiSound.Cancel:
+                    manager.uiAudioPlayer.PlayCancel();
+                    break;
+            }
         }
 
         private void RefreshStatsPage()
@@ -1402,6 +1514,22 @@ namespace HollowKnightRPG
                 new Vector4(border, border, border, border));
             roundedPanelSprite.name = "HollowKnightRPG Soft Rounded Panel";
             return roundedPanelSprite;
+        }
+
+        private enum UiSound
+        {
+            Select,
+            Submit,
+            Cancel
+        }
+
+        private sealed class UpgradeSparkle
+        {
+            internal Image Image;
+            internal Vector2 Direction;
+            internal Color Color;
+            internal float StartTime;
+            internal float Duration;
         }
 
         private sealed class FloatingToast

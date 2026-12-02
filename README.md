@@ -4,7 +4,7 @@ Prototipo de progresion RPG para Hollow Knight original. Se carga como plugin de
 
 ## Contenido
 
-- Menu independiente de **Estadisticas**, que se abre con `F6` o L3 (`JoystickButton8`) solo durante el juego, no desde el inventario, mapa, amuletos ni otros menus. Pausa la simulacion al abrirse y la reanuda al cerrarlo. La tecla `Z` o `A` en el mando confirma la opcion seleccionada. El panel tiene esquinas redondeadas, bordes suavizados y fondo negro, con fuente Georgia para representar bien los simbolos, incluido `%`.
+- Menu independiente de **Estadisticas**, que se abre con `F6` o L3 (`JoystickButton8`) solo durante el juego, no desde el inventario, mapa, amuletos ni otros menus. Pausa la simulacion al abrirse y la reanuda al cerrarlo. La tecla `Z` o `A` en el mando confirma la opcion seleccionada. Usa los sonidos de navegacion, confirmacion y cancelacion de la interfaz del juego, con un destello al mejorar estadisticas. El panel tiene esquinas redondeadas, bordes suavizados y fondo negro, con fuente Georgia para representar bien los simbolos, incluido `%`.
 - Las mejoras de estadisticas y ascension solo se pueden asignar sentado en un banco. El menu informa cuando el jugador no esta en un banco y desactiva las opciones.
 - El nivel RPG actual aparece en el texto de cada espacio de guardado del selector de partidas. Como el progreso RPG se guarda globalmente en la configuracion de BepInEx, todos los espacios muestran el mismo nivel.
 - Cinco estadisticas, con limite de 50 puntos por rama:
