@@ -2077,12 +2077,16 @@ namespace HollowKnightRPG
                     return;
                 }
 
-                const string levelMarker = "  ·  Nivel RPG ";
+                // 1.0.0: en el idioma del juego (antes salia "Nivel RPG" tambien en ingles).
+                string levelMarker = Loc.T("  ·  Nivel RPG ", "  ·  RPG Level ");
                 string text = completionText.text ?? string.Empty;
-                int markerIndex = text.IndexOf(levelMarker, StringComparison.Ordinal);
-                if (markerIndex >= 0)
+                foreach (string marker in new[] { "  ·  Nivel RPG ", "  ·  RPG Level " })
                 {
-                    text = text.Substring(0, markerIndex);
+                    int markerIndex = text.IndexOf(marker, StringComparison.Ordinal);
+                    if (markerIndex >= 0)
+                    {
+                        text = text.Substring(0, markerIndex);
+                    }
                 }
 
                 // Cada ranura muestra el nivel de SU partida.
