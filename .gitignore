@@ -4,3 +4,5 @@ LocalBuildProperties.props
 .vs/
 *.user
 *.suo
+*.zip
+pruebas/
