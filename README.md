@@ -1,153 +1,132 @@
-HOLLOW KNIGHT RPG — v1.0.0
-Mod RPG para el Hollow Knight original (BepInEx 5)
+# Hollow Knight RPG — v1.1.0
 
-Página del mod en Nexus Mods:
-https://www.nexusmods.com/hollowknight/mods/346
+Mod RPG para **Hollow Knight original** (no Silksong). Se carga con **BepInEx 5** y Harmony; no necesita la Modding API
+ni Scarab. Traducido a los 11 idiomas del juego: sale en el idioma elegido en las opciones.
 
-REQUISITOS E INSTALACIÓN
-- Hollow Knight (PC) con BepInEx 5 (x64). No necesita la Modding API ni Scarab.
-- Descomprime HollowKnightRPG-1.0.0.zip en la carpeta del juego:
-  queda Hollow Knight\BepInEx\plugins\HollowKnightRPG.dll
-- Idioma: español si el juego está en español; inglés con cualquier otro idioma (cambia al momento).
-- El progreso se guarda por ranura de guardado (BepInEx\config\hollowknight.rpg.partidaN.cfg).
-- No es compatible con otros mods de barras de vida: este mod ya incluye las suyas.
+*RPG mod for the original Hollow Knight. Loads with BepInEx 5 + Harmony (no Modding API). Translated into all 11 of
+the game's languages and follows the language chosen in the options. English summary below.*
 
-NIVELES Y EXPERIENCIA
-- Nivel máximo 50. Cada nivel da 1 punto de estadística.
-- EXP para subir: 150 + 50 por nivel.
-- Todos los enemigos dan EXP al morir (aguijón, hechizos, amuletos...), según su vida original y el nivel de su zona.
-- Barra de EXP abajo en el centro y orbes de EXP que vuelan hacia el Caballero.
-- Aviso de nuevo nivel con el estilo de los títulos de zona del juego.
-- Ascensión: al llegar a los niveles 10, 20, 30 y 40 hay que ascender sentado en un banco pagando Geo
-  (200, 400, 600 y 800) para seguir subiendo.
-- Nivel del mundo (1 a 5, sube cada 10 niveles): +1% de resistencia de enemigos y +3% de EXP por nivel.
+![Pestaña RPG](docs/images/rpg-tab.png)
 
-ESTADÍSTICAS (hasta 50 puntos cada una; se reparten y reasignan en un banco)
-FUERZA
-- +0,4% de daño del aguijón y +1% de retroceso por punto.
-- +0,1% de probabilidad de crítico por punto (críticos x1,75, con número dorado y sonido propio).
+| Estadísticas | Hitos |
+| --- | --- |
+| ![Stats](docs/images/stats.png) | ![Milestones](docs/images/milestones.png) |
+| **Ascensión** | **Resumen** |
+| ![Ascension](docs/images/ascension.png) | ![Summary](docs/images/summary.png) |
 
-AGILIDAD
-- Golpes de aguijón un 0,2% más rápidos por punto.
+## Descarga
 
-VITALIDAD
-- Regeneración pasiva de máscaras desde el primer punto: 1 máscara cada 90 s con 1 punto, hasta 35 s con 50.
-- Concentración un 0,4% más rápida y +1% de resistencia al retroceso por punto.
-- No da máscaras extra.
+Descarga `HollowKnightRPG-1.1.0.zip` desde la página de **Releases** de este repositorio (o desde Nexus Mods).
 
-ALMA
-- +0,6% de daño de hechizos y -0,2% de coste de alma por punto.
+## Instalación
 
-HITOS (cada 10 puntos en una estadística)
-FUERZA
-- 10 Filo: aguijón +5%.
-- 20 Tercer golpe: cada 3.er golpe seguido al mismo enemigo +20%.
-- 30 Golpe brutal: críticos x2 en vez de x1,75.
-- 40 Rematar: aguijón +20% a enemigos con menos del 30% de vida.
-- 50 Precisión: +5% de probabilidad de crítico.
+1. Instala **BepInEx 5** (x64) en la carpeta del juego (`...\steamapps\common\Hollow Knight`).
+2. Abre el juego una vez con BepInEx para que cree sus carpetas.
+3. Descomprime `HollowKnightRPG-1.1.0.zip` en la carpeta del juego. Queda
+   `Hollow Knight\BepInEx\plugins\HollowKnightRPG.dll`.
 
-AGILIDAD
-- 10 Paso ligero: el dash se recarga un 15% más rápido.
-- 20 Contraataque: el golpe tras un dash hace +20%.
-- 30 Reflejos: el contraataque dura 1 s.
-- 40 Viento: dash 30% más rápido y contraataque +35%.
-- 50 Ritmo: golpes de aguijón un 5% más rápidos.
+Para desinstalar, borra ese DLL. El progreso RPG está en `BepInEx\config\hollowknight.rpg.partidaN.cfg`, uno por cada
+ranura de guardado. Las opciones están en `BepInEx\config\hollowknight.rpg.cfg`.
 
-VITALIDAD
-- 10 Alma serena: curarte con concentración da 8 de alma.
-- 20 Guardia: +0,25 s de invulnerabilidad tras un golpe.
-- 30 Recuperación: regeneración de máscaras un 10% más rápida.
-- 40 Segundo aliento: con 1 máscara recuperas otra (cada 90 s).
-- 50 Sangre vital: 10% de recuperar 1 máscara al derrotar a un enemigo.
+## Qué añade
 
-ALMA
-- 10 Ahorro: cada hechizo cuesta 3 de alma menos.
-- 20 Eco del alma: cada golpe de aguijón da 3 de alma extra.
-- 30 Poder arcano: hechizos +10%.
-- 40 Hechizo crítico: los hechizos también pueden ser críticos.
-- 50 Torrente: derrotar con un hechizo devuelve 15 de alma.
+- **Niveles y EXP** (nivel máximo 50). Los enemigos dan EXP según su vida original y el nivel de su zona. Cada 10
+  niveles hay que **ascender** sentado en un banco, pagando Geo.
+- **Cuatro estadísticas** (Fuerza, Agilidad, Vitalidad, Alma; hasta 50 puntos cada una), con **hitos** cada 10 puntos.
+  Se reparten y se reasignan en un banco.
+- **Árbol de ascensión**: habilidades que se compran con los puntos de ascenso de los jefes principales.
+- **Puntos extra** la primera vez que derrotas un jefe, un enemigo de élite, una emboscada o una prueba del Coliseo.
+- **Nivel por zona**: cada zona tiene un nivel fijo (Bocasucia 1 … Hogar de los Dioses 50), visible en el mapa. Los
+  enemigos tienen más vida según ese nivel; las fases de los jefes se mantienen.
+- **Barras de vida** con el nivel del enemigo. La barra de jefe es una sola para toda la pelea, partida si hay varios
+  jefes, y se rompe en el golpe final.
+- **Números de daño** de colores (crítico, hechizo, combo), **contador de combo** con bonos de daño y EXP, **orbes de
+  EXP** y **cámara lenta** al derrotar jefes, élites y el último enemigo de cada emboscada.
+- Pestaña **RPG** en el inventario, justo después del Inventario. Funciona desde el inicio del juego.
 
-Los hitos se ven tapados con candado y se rompen con animación y sonido de cristal al alcanzarlos.
-Al reasignar puntos se recalculan.
+## Idiomas
 
-ÁRBOL DE ASCENSIÓN (puntos de ascenso de los jefes principales; se compra en un banco)
-COMBATE
-- Furia: con 2 máscaras o menos, el aguijón hace +8% por nivel.
-- Cazador: +4% de daño a jefes y enemigos de élite por nivel.
-- Ojo certero: +2% de probabilidad de crítico por nivel.
-- Sed de alma: los golpes de aguijón dan +1 de alma por nivel.
-MAGIA Y VIDA
-- Hechicero: +5% de daño de hechizos por nivel.
-- Concentración serena: concentración un 8% más rápida por nivel.
-- Vigor: regeneración de máscaras un 6% más rápida por nivel.
-FORTUNA
-- Codicia: +10% de Geo por nivel.
-- Sabiduría: +10% de EXP por nivel (3 niveles, se desbloquean en los niveles 15, 30 y 45).
-Las habilidades tienen 5 niveles (Sabiduría 3) y algunos niveles se desbloquean al subir de nivel.
+Español, inglés, francés, alemán, italiano, portugués (Brasil), ruso, chino simplificado, chino tradicional, japonés y
+coreano. Las traducciones van dentro del DLL (no hay archivos aparte) y el mod cambia de idioma al momento si lo cambias
+en las opciones del juego. En ruso, chino, japonés y coreano el menú del mod usa una fuente de Windows con esos
+caracteres (Georgia, Microsoft YaHei, Microsoft JhengHei, Yu Gothic, Malgun Gothic).
 
-PUNTOS EXTRA (solo la primera vez en cada partida)
-- Jefes principales: +1 punto de estadística y +1 punto de ascenso.
-- Enemigos de élite (con calavera junto a su nivel): +1 punto.
-- Emboscadas (salas que se cierran hasta vencer a todos): +1 punto por sala.
-- Soñadores (Lurien, Monomon, Herrah): +1 punto y +1 de ascenso cada uno.
-- Pruebas del Coliseo: +1 punto cada una (la Prueba del Necio, además, +1 de ascenso).
-- Jefes del Salón de los Dioses y de sueño también cuentan la primera vez.
+## Equilibrio
 
-NIVEL POR ZONA Y DIFICULTAD
-- Cada zona tiene un nivel fijo (Bocasucia 1, Cruces Olvidados 4, Sendero Verde 7 ... Hogar de los Dioses 50).
-- El mapa muestra un rombo con el nivel sobre cada zona y un panel "Nivel de zona".
-- Los enemigos y jefes tienen más vida según el nivel de su zona; las fases de los jefes cambian en el mismo punto que
-  en el juego original.
-- Un solo golpe no puede quitar más del 15% de la vida de un jefe.
-- El daño que hacen los enemigos no cambia: cada golpe quita las mismas máscaras que en el juego original.
+Las estadísticas, hitos y habilidades te hacen mucho más fuerte, así que los enemigos tienen más vida a propósito:
 
-BARRAS DE VIDA Y NÚMEROS DE DAÑO
-- Barra con el nivel sobre los enemigos al golpearlos.
-- Barra grande de jefe abajo en el centro: una sola barra para toda la pelea, aunque tenga fases o varios jefes
-  (Señores Mantis, Hermanas de Batalla, Oro y Mato, Caballeros Vigía, Oblobbles, Domador de Dioses...), partida en
-  secciones cuando hay varios. Se oculta en los cambios de fase y se rompe en pedazos en el golpe final.
-- Barras partidas Armadura / Cuerpo para el Falso Caballero y el Campeón Fallido.
-- Números de daño flotantes: blanco normal, amarillo crítico, azul hechizos y colores del combo.
-- Daño acumulado de la racha en la barra del jefe.
+- Enemigos normales: +15% de vida, más +1,5% por nivel de zona.
+- Jefes: +75% de vida, más +1,875% por nivel de zona (Hornet en el Sendero Verde: 225 → 423).
+- Un golpe no puede quitar más del 15% de la vida de un jefe.
+- Las fases de los jefes cambian en el mismo punto que en el juego original y el daño de los enemigos no cambia.
+- Todo se ajusta en `hollowknight.rpg.cfg` (`[Balance]`).
 
+## Misceláneo / calidad de vida
 
-COMBO
-- Contador de combo con rombo, número y tramos cada 10 golpes (hasta 50).
-- Por cada tramo: +10% de daño, +10% de EXP y +1% de probabilidad de crítico.
-- Se corta al recibir daño o tras unos segundos sin golpear.
+- **Cámara lenta en el golpe final** a jefes, élites y el último enemigo de cada emboscada: tiempo ralentizado, onda
+  expansiva, música más grave y la barra del jefe rompiéndose. Funciona en los tres finales, Grimm y el Rey de las
+  Pesadillas, los Panteones y la Radiancia Absoluta. En `[Efectos]` se elige cuándo sale (`Importantes` por defecto,
+  `Jefes`, `Pruebas` o `Desactivado`) y la onda se puede quitar aparte.
+- Orbes y barra de EXP (desactivables), aviso de nuevo nivel y nivel RPG en la pantalla de partidas.
 
-CÁMARA LENTA
-- Cámara lenta, onda y música más grave al derrotar jefes, enemigos de élite y el último enemigo de cada emboscada.
-- Funciona en los tres finales (Caballero Hueco, Hermanos Sellados y Radiance), en Grimm y el Rey de las Pesadillas, en
-  los Panteones y en la Radiancia Absoluta.
+## Controles
 
+| Acción | Teclado | Mando |
+| --- | --- | --- |
+| Abrir el inventario en la pestaña RPG | `F6` | `L3` |
+| Cambiar de pestaña | Teclas de cambio de pestaña del juego o las flechas | LT / RT o la cruceta |
+| Abrir una tarjeta / volver | Aceptar / Cancelar del juego | A / B |
 
-AMULETOS
-- El daño de los amuletos cuenta como tuyo (número, barra, combo y EXP), ajustado al nivel del enemigo: Espinas de
-  Agonía, Sombra Afilada, Escudo Onírico, Canción del Tejedor, Elegía de la Mosca de Larva, Grimmchild, Emblema del
-  Defensor, Seta de Esporas, Nido de Tremátodos, Crías del Útero Resplandeciente y el estallido del Corazón de Cristal.
+## Opciones (`hollowknight.rpg.cfg`)
 
-MENÚ RPG (pestaña en el inventario)
-- Pestaña RPG justo después del Inventario, con el mismo deslizamiento, sonidos y flechas que las pestañas del juego.
-  Funciona desde el principio del juego (aunque solo exista el Inventario).
-- F6 (teclado) o L3 (mando) abren el inventario directamente en la pestaña RPG.
-- Cuatro páginas:
-  - ESTADÍSTICAS: nivel, EXP, puntos, barras con los hitos, rombo de nivel que pasa de blanco a dorado y estrella al máximo.
-  - HITOS: los 20 hitos con candado.
-  - ASCENSIÓN: el árbol de habilidades.
-  - RESUMEN: valores del juego original frente a los del mod (daño, críticos, hechizos, alma, máscaras, EXP, Geo...).
-- Los puntos y habilidades solo se gastan sentado en un banco; reasignar puntos cuesta Geo.
-- Versión del mod en el menú principal y nivel RPG en el selector de partidas.
+- `[Balance]`: vida extra de enemigos y jefes por nivel, y tope de daño por golpe a los jefes.
+- `[HealthBars]`: barras de enemigos y jefes, y números de daño.
+- `[Efectos]`: cámara lenta (`Importantes`, `Jefes`, `Pruebas`, `Desactivado`), onda, barra y orbes de EXP.
+- `[Combo]`: activar o desactivar el contador de combo.
 
-OPCIONES (BepInEx\config\hollowknight.rpg.cfg)
-- [Balance]: vida extra de enemigos y jefes por nivel y tope de daño por golpe a los jefes.
-- [HealthBars]: barras de enemigos y jefes, y números de daño.
-- [Efectos]: cámara lenta (Importantes, Jefes, Pruebas, Desactivado), onda, barra y orbes de EXP.
-- [Combo]: activar o desactivar el contador de combo.
+## Compatibilidad
 
-CRÉDITOS
-Algunas ideas se inspiran en SilksongRPG, el mod RPG para Hollow Knight: Silksong:
-https://www.nexusmods.com/hollowknightsilksong/mods/1411
-Es un mod independiente para el Hollow Knight original: no reutiliza código ni recursos de ese mod.
+- Hecho para la versión actual de Steam (Windows) con BepInEx 5.4.23. No es un mod de Lumafly / Modding API.
+- **No es compatible con otros mods de barras de vida** (de enemigos o jefes): este mod ya incluye las suyas y usarlos
+  juntos muestra barras duplicadas o en conflicto. *Not compatible with other health bar mods.*
 
-Descarga: https://www.nexusmods.com/hollowknight/mods/346
+## Créditos / Credits
+
+Algunas ideas se inspiran en [SilksongRPG](https://www.nexusmods.com/hollowknightsilksong/mods/1411), el mod RPG para
+Hollow Knight: Silksong. Este es un mod independiente para el Hollow Knight original: no reutiliza código ni recursos de
+ese mod. *Some ideas were inspired by SilksongRPG for Hollow Knight: Silksong; no code or assets were reused.*
+
+## Compilar
+
+Requiere .NET SDK. Copia `LocalBuildProperties.props.example` como `LocalBuildProperties.props`, pon en
+`HollowKnightPath` la carpeta del juego (con BepInEx instalado) y ejecuta `dotnet build -c Release`. El DLL queda en
+`bin\Release\net472\HollowKnightRPG.dll`.
+
+### Estructura
+
+- `src/Mod`: progresión, enemigos, jefes, recompensas, combo y parches del juego.
+- `src/Menu`: interfaz (pestaña RPG, páginas del menú, barras, números, cámara lenta, mapa).
+- `src/Common`: idioma y traducciones (`Loc.cs`, `LocTable.cs`), etiquetas de texto e iconos.
+- `docs/PRUEBAS.md`: registro de pruebas. `docs/HISTORIAL.md`: notas de desarrollo por versión.
+- `tools/simulacion_balance.py`: simulación del balance (jefes y ritmo de niveles).
+
+---
+
+## English summary
+
+- **Levels and EXP** (cap 50), with **ascensions** every 10 levels bought at a bench with Geo.
+- **Four stats** (Strength, Agility, Vitality, Soul; up to 50 each) with **milestones** every 10 points. Spend or
+  respec them at a bench.
+- **Ascension tree** bought with points from main bosses.
+- **Bonus points** the first time you beat a boss, an elite enemy, an ambush or a Colosseum trial.
+- **Zone levels** shown on the map. Enemies get more health by zone level, and boss phases are preserved.
+- **Health bars** with levels, one bar per boss fight, **damage numbers**, **combo counter**, **EXP orbs** and
+  **slow motion** on important kills.
+- **RPG tab** in the inventory, right after the Inventory tab, available from the start of the game. Open it directly
+  with `F6` / `L3`.
+
+- **Languages**: English, Spanish, French, German, Italian, Brazilian Portuguese, Russian, Simplified Chinese,
+  Traditional Chinese, Japanese and Korean, built into the DLL.
+
+Install: extract the zip into the game folder so you get `BepInEx\plugins\HollowKnightRPG.dll`. Progress is saved per
+save slot in `BepInEx\config\hollowknight.rpg.partidaN.cfg`.

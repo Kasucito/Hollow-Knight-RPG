@@ -110,9 +110,11 @@ namespace HollowKnightRPG
         private void CreateSummaryPage(float bodySize, float smallSize)
         {
             summaryContent = CreateRect("Summary Content", statsPanel, Vector2.zero, Vector2.one);
-            UiLabel legend = CreateAnchoredLabel(
-                summaryContent, "Legend", Loc.T("JUEGO ORIGINAL   →   CON EL MOD", "ORIGINAL GAME   →   WITH THE MOD"), new Vector2(0.1f, 0.79f),
-                new Vector2(0.9f, 0.835f), smallSize, TextAnchor.MiddleCenter, LabelFont.Heading);
+            // 1.0.2: con Localize para que cambie con el idioma (se quedaba en el idioma en que se creo el menu).
+            UiLabel legend = Localize(CreateAnchoredLabel(
+                summaryContent, "Legend", string.Empty, new Vector2(0.1f, 0.79f),
+                new Vector2(0.9f, 0.835f), smallSize, TextAnchor.MiddleCenter, LabelFont.Heading),
+                "JUEGO ORIGINAL   →   CON EL MOD", "ORIGINAL GAME   →   WITH THE MOD");
             legend.color = TextDim;
 
             string[][] left =
@@ -273,9 +275,9 @@ namespace HollowKnightRPG
                         text = player.maxHealth.ToString();
                         break;
                     case "regen":
-                        text = Compare("no", data.Vitality > 0
+                        text = Compare(Loc.T("no", "none"), data.Vitality > 0
                             ? Loc.T("1 cada ", "1 every ") + Mathf.RoundToInt(data.RegenerationInterval) + " s"
-                            : "no");
+                            : Loc.T("no", "none"));
                         break;
                     case "focus":
                         float focus = RpgMod.GetBaseFocusSeconds(quickFocus);
@@ -344,13 +346,13 @@ namespace HollowKnightRPG
         private static string Num(float value)
         {
             string text = value.ToString("0.##", CultureInfo.InvariantCulture);
-            return Loc.Spanish ? text.Replace('.', ',') : text;
+            return Loc.Decimal(text);
         }
 
         private static string Num3(float value)
         {
             string text = value.ToString("0.000", CultureInfo.InvariantCulture);
-            return Loc.Spanish ? text.Replace('.', ',') : text;
+            return Loc.Decimal(text);
         }
 
         private static string Pct(float value)

@@ -22,7 +22,7 @@ namespace HollowKnightRPG
         };
         private static readonly string[] StatNamesEs = { "FUERZA", "AGILIDAD", "VITALIDAD", "ALMA" };
         private static readonly string[] StatNamesEn = { "STRENGTH", "AGILITY", "VITALITY", "SOUL" };
-        private static string[] StatNames { get { return Loc.Spanish ? StatNamesEs : StatNamesEn; } }
+        private static string[] StatNames { get { return Loc.Array(StatNamesEs, StatNamesEn); } }
         // Descripcion de cada estadistica con su efecto ACTUAL (se actualiza al asignar puntos)
         // y, entre parentesis, lo que suma cada punto.
         // 0.1.82: efectos de la estadistica en una linea corta; el proximo hito va en su propia linea debajo.
@@ -32,7 +32,7 @@ namespace HollowKnightRPG
             {
                 case StatKind.Power:
                     return Loc.T("Aguijón +", "Nail +") + FormatPct1(data.PowerDamageBonus) + Loc.T("%   ·   Crítico ", "%   ·   Critical ") +
-                        FormatPct1(data.CriticalChance) + "% (x" + (data.CriticalMultiplierNow >= 2f ? "2" : Loc.T("1,75", "1.75")) +
+                        FormatPct1(data.CriticalChance) + "% (x" + (data.CriticalMultiplierNow >= 2f ? "2" : Loc.Decimal("1.75")) +
                         Loc.T(")   ·   Retroceso +", ")   ·   Knockback +") + FormatPct1(data.PowerKnockbackBonus) + "%";
                 case StatKind.Speed:
                     return Loc.T("Golpes ", "Strikes ") + FormatPct1(data.AttackSpeedBonus) + Loc.T("% más rápidos", "% faster");
@@ -63,7 +63,7 @@ namespace HollowKnightRPG
         {
             float pct = Mathf.Round(value * 10000f) / 100f;
             string text = pct.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
-            return Loc.Spanish ? text.Replace('.', ',') : text;
+            return Loc.Decimal(text);
         }
 
         private static RpgMenu instance;

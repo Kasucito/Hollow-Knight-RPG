@@ -104,9 +104,33 @@ namespace HollowKnightRPG
             // es un objeto del propio mapa, hijo del texto del nombre: usa su misma camara, capa y escala, asi que no
             // puede desplazarse ni cambiar de tamaño como los intentos anteriores (que se dibujaban en el lienzo del
             // mod y convertian la posicion de pantalla). La lista de la izquierda ya no se muestra.
+            bool namesHidden = zones.Count < 2 && overviewNames.Count >= 2;
+            if (!namesHidden)
+            {
+                overviewHiddenSince = -1f;
+            }
+            else if (overviewHiddenSince < 0f)
+            {
+                overviewHiddenSince = now;
+            }
+
+            if (namesHidden && now - overviewHiddenSince > 2f && overviewHiddenLanguage != Loc.Current)
+            {
+                overviewHiddenLanguage = Loc.Current;
+                TMProOld.TMP_Text sample = overviewNames[0];
+                Renderer sampleRenderer = sample != null ? sample.GetComponent<Renderer>() : null;
+                RpgMod.LogInfo("Mapa (" + Loc.Current + "): " + overviewNames.Count + " nombres reconocidos pero " + zones.Count +
+                    " visibles; ejemplo " + (sample != null ? ParentPath(sample.transform) + " activo=" + sample.gameObject.activeInHierarchy +
+                    " color.a=" + sample.color.a.ToString("0.00") + " alpha=" + sample.alpha.ToString("0.00") +
+                    " caja=" + (sampleRenderer != null ? sampleRenderer.bounds.size.ToString() : "-") : "-") + ".");
+            }
+
             SetZoneLegendVisible(false);
             UpdateWorldZoneBadges(zones.Count >= 2);
         }
+
+        private Lang overviewHiddenLanguage = (Lang)(-1);
+        private float overviewHiddenSince = -1f;
 
         private RectTransform zoneLegend;
         private UiLabel zoneLegendNames;
@@ -171,8 +195,67 @@ namespace HollowKnightRPG
         }
 
         // Busca los textos con nombre de zona que hay en pantalla (los del propio mod no cuentan).
+        private Lang overviewLanguage = (Lang)(-1);
+
+        // 1.0.3: una vez por idioma, lista de los textos de la vista general (tambien los apagados) y de los objetos
+        // que el juego cambia segun el idioma, para ver por que no se reconoce algun nombre.
+        private void LogWideMapTexts()
+        {
+            try
+            {
+                System.Text.StringBuilder sb = new System.Text.StringBuilder("Mapa (" + Loc.Current + "): textos de la vista general:");
+                int count = 0;
+                TMProOld.TMP_Text[] all = UnityEngine.Object.FindObjectsByType<TMProOld.TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+                for (int i = 0; i < all.Length && count < 60; i++)
+                {
+                    TMProOld.TMP_Text text = all[i];
+                    if (text == null || text.transform.IsChildOf(transform) || ParentPath(text.transform).IndexOf("Wide Map", StringComparison.Ordinal) < 0)
+                    {
+                        continue;
+                    }
+
+                    count++;
+                    sb.Append("\n  ").Append(ParentPath(text.transform)).Append(text.gameObject.activeInHierarchy ? "" : " (apagado)")
+                        .Append(" = \"").Append((text.text ?? string.Empty).Replace("\n", " ")).Append("\" -> ")
+                        .Append(AreaFieldForText(text) ?? "?");
+                }
+
+                ActivatePerLanguage[] perLanguage = UnityEngine.Object.FindObjectsByType<ActivatePerLanguage>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+                int shownPer = 0;
+                for (int i = 0; i < perLanguage.Length && shownPer < 30; i++)
+                {
+                    ActivatePerLanguage apl = perLanguage[i];
+                    if (apl == null || ParentPath(apl.transform).IndexOf("Map", StringComparison.Ordinal) < 0)
+                    {
+                        continue;
+                    }
+
+                    shownPer++;
+                    sb.Append("\n  ActivatePerLanguage en ").Append(ParentPath(apl.transform))
+                        .Append(": target=").Append(apl.target != null ? ParentPath(apl.target.transform) + (apl.target.activeSelf ? "" : " (apagado)") : "-")
+                        .Append(" alt=").Append(apl.alt != null ? ParentPath(apl.alt.transform) + (apl.alt.activeSelf ? "" : " (apagado)") : "-");
+                }
+
+                sb.Append("\n  (").Append(count).Append(" textos, ").Append(shownPer).Append(" ActivatePerLanguage)");
+                RpgMod.LogInfo(sb.ToString());
+            }
+            catch (Exception exception)
+            {
+                RpgMod.LogError("Mapa: no se pudieron listar los textos de la vista general.", exception);
+            }
+        }
+
         private void ScanOverviewNames()
         {
+            if (overviewLanguage != Loc.Current)
+            {
+                overviewLanguage = Loc.Current;
+                loggedOverview = false;
+                mapDiagLines = 0;
+                loggedWorldBadges = false;
+                LogWideMapTexts();
+            }
+
             overviewNames.Clear();
             overviewBadges.Clear();
             TMProOld.TMP_Text[] texts = UnityEngine.Object.FindObjectsByType<TMProOld.TMP_Text>(FindObjectsSortMode.None);
@@ -192,7 +275,7 @@ namespace HollowKnightRPG
                     continue;
                 }
 
-                string field = AreaFieldForName(text.text);
+                string field = AreaFieldForText(text);
                 if (field == null)
                 {
                     continue;
@@ -266,10 +349,14 @@ namespace HollowKnightRPG
         {
             int score = 0;
             // 0.1.24: los nombres de la vista general estan en "Map/World Map/Wide Map/<zona>/Area Name".
-            Transform piece = text.transform.parent;
+            Transform piece = ZonePiece(text.transform);
             if (piece != null && piece.parent != null && piece.parent.name == "Wide Map")
             {
                 score += 8;
+                if (text.name == "Area Name")
+                {
+                    score += 1;
+                }
             }
 
             if (text.GetComponentInParent<MapNextAreaDisplay>() == null)
@@ -313,6 +400,94 @@ namespace HollowKnightRPG
             }
 
             return null;
+        }
+
+        // 1.1.0: en cualquier idioma. Los nombres de la vista general se reconocen por su pieza del mapa
+        // ("Wide Map/<pieza>/Area Name"); lo que dicen en ese idioma se aprende para reconocerlos en otros sitios
+        // (el mapa rapido). Si no, se reconocen por el texto en español o inglés.
+        private static readonly Dictionary<string, string> learnedAreaNames = new Dictionary<string, string>();
+
+        private static string AreaFieldForPiece(string piece)
+        {
+            switch (piece)
+            {
+                case "Town": return "areaDirtmouth";
+                case "Crossroads": return "areaCrossroads";
+                case "Greenpath": return "areaGreenpath";
+                case "Fog Canyon": return "areaFogCanyon";
+                case "Fungal Wastes": return "areaFungalWastes";
+                case "Cliffs": return "areaCliffs";
+                case "Hive": return "areaHive";
+                case "City": return "areaCity";
+                case "Mines": return "areaCrystalPeak";
+                case "Deepnest": return "areaDeepnest";
+                case "Resting Grounds": return "areaRestingGrounds";
+                case "Waterways": return "areaWaterways";
+                case "Ancient Basin": return "areaAncientBasin";
+                case "Royal Gardens": return "areaQueensGardens";
+                case "Outskirts": return "areaKingdomsEdge";
+                default: return null;
+            }
+        }
+
+        private static string NormalizedAreaText(string raw)
+        {
+            string text = System.Text.RegularExpressions.Regex.Replace(raw ?? string.Empty, "<[^>]*>", string.Empty);
+            return System.Text.RegularExpressions.Regex.Replace(text, "\\s+", " ").Trim().ToLowerInvariant();
+        }
+
+        // 1.0.3: pieza de la zona en la vista general ("Wide Map/<pieza>"), aunque el texto este mas adentro: en
+        // algunos idiomas (coreano, chino...) el juego enciende otro objeto de texto en lugar del normal.
+        internal static Transform ZonePiece(Transform t)
+        {
+            Transform current = t != null ? t.parent : null;
+            for (int depth = 0; depth < 4 && current != null; depth++)
+            {
+                if (current.parent != null && current.parent.name == "Wide Map")
+                {
+                    return current;
+                }
+
+                current = current.parent;
+            }
+
+            return t != null ? t.parent : null;
+        }
+
+        private static bool LooksLikeAreaName(Transform t)
+        {
+            string name = t.name;
+            return name.IndexOf("Area", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                name.IndexOf("Name", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                name.IndexOf("Title", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                name.IndexOf("Text", System.StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private static string AreaFieldForText(TMProOld.TMP_Text text)
+        {
+            Transform piece = ZonePiece(text.transform);
+            if (LooksLikeAreaName(text.transform) && piece != null && piece.parent != null && piece.parent.name == "Wide Map")
+            {
+                string byPiece = AreaFieldForPiece(piece.name);
+                if (byPiece != null)
+                {
+                    string key = NormalizedAreaText(text.text);
+                    if (key.Length > 0 && key.Length <= 40)
+                    {
+                        learnedAreaNames[key] = byPiece;
+                    }
+
+                    return byPiece;
+                }
+            }
+
+            string learned;
+            if (learnedAreaNames.TryGetValue(NormalizedAreaText(text.text), out learned))
+            {
+                return learned;
+            }
+
+            return AreaFieldForName(text.text);
         }
 
         // Nombre de zona (español o ingles, con o sin tildes y saltos de linea) -> campo areaXxx del GameMap.

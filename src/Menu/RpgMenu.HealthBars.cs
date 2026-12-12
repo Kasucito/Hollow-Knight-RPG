@@ -899,8 +899,10 @@ namespace HollowKnightRPG
                 return cached;
             }
 
-            const int texWidth = 64;
-            const int texHeight = 32;
+            // 1.0.6: textura 8 veces mas grande y con mipmaps (antes 64x32 sin mipmaps): al reducirse a una barra de
+            // pocos pixeles los extremos se ven redondos y suaves en vez de pixelados.
+            const int texWidth = 512;
+            const int texHeight = 256;
             const float radius = texHeight * 0.5f;
             if (pillTexture == null)
             {
@@ -915,17 +917,18 @@ namespace HollowKnightRPG
                         float dx = px - cx;
                         float dy = py - radius;
                         float distance = Mathf.Sqrt(dx * dx + dy * dy);
-                        float alpha = Mathf.Clamp01(radius - distance + 0.5f);
+                        float alpha = Mathf.Clamp01((radius - distance) / 1.5f + 0.5f);
                         pixels[y * texWidth + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(alpha * 255f));
                     }
                 }
 
-                pillTexture = new Texture2D(texWidth, texHeight, TextureFormat.RGBA32, false);
+                pillTexture = new Texture2D(texWidth, texHeight, TextureFormat.RGBA32, true);
                 pillTexture.name = "HollowKnightRPG Pill";
                 pillTexture.wrapMode = TextureWrapMode.Clamp;
-                pillTexture.filterMode = FilterMode.Bilinear;
+                pillTexture.filterMode = FilterMode.Trilinear;
+                pillTexture.anisoLevel = 4;
                 pillTexture.SetPixels32(pixels);
-                pillTexture.Apply(false, true);
+                pillTexture.Apply(true, true);
             }
 
             // Unidades de UI por pixel: 32 px de textura = "height" unidades (lienzo de 100 px por unidad).

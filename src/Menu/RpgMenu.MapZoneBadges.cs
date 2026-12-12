@@ -23,6 +23,8 @@ namespace HollowKnightRPG
         private readonly Dictionary<string, WorldZoneBadge> worldZoneBadges = new Dictionary<string, WorldZoneBadge>();
         private readonly Dictionary<string, Transform> worldZoneBadgeParents = new Dictionary<string, Transform>();
         private bool loggedWorldBadges;
+        private Lang zoneBadgeErrorLanguage = (Lang)(-1);
+        private Lang zoneBadgeReasonLanguage = (Lang)(-1);
 
         private void UpdateWorldZoneBadges(bool show)
         {
@@ -34,7 +36,7 @@ namespace HollowKnightRPG
                 {
                     TMProOld.TMP_Text text = overviewNames[i];
                     MapBadge zone = overviewBadges[i];
-                    Transform piece = text != null ? text.transform.parent : null;
+                    Transform piece = text != null ? ZonePiece(text.transform) : null;
                     if (text == null || zone == null || piece == null || !text.gameObject.activeInHierarchy || shown.Contains(zone.Name))
                     {
                         continue;
@@ -56,7 +58,20 @@ namespace HollowKnightRPG
 
                     if (badge == null)
                     {
-                        badge = CreateWorldZoneBadge(text, piece);
+                        try
+                        {
+                            badge = CreateWorldZoneBadge(text, piece);
+                        }
+                        catch (System.Exception exception)
+                        {
+                            badge = null;
+                            if (zoneBadgeErrorLanguage != Loc.Current)
+                            {
+                                zoneBadgeErrorLanguage = Loc.Current;
+                                RpgMod.LogError("Mapa: no se pudo crear el rombo de " + zone.Name + " (" + Loc.Current + ").", exception);
+                            }
+                        }
+
                         if (badge == null)
                         {
                             continue;
@@ -66,9 +81,15 @@ namespace HollowKnightRPG
                         worldZoneBadgeParents[zone.Name] = piece;
                     }
 
-                    if (PlaceWorldZoneBadge(text, badge, zone, playerLevel))
+                    string reason;
+                    if (PlaceWorldZoneBadge(text, badge, zone, playerLevel, out reason))
                     {
                         shown.Add(zone.Name);
+                    }
+                    else if (zoneBadgeReasonLanguage != Loc.Current && reason != null)
+                    {
+                        zoneBadgeReasonLanguage = Loc.Current;
+                        RpgMod.LogInfo("Mapa (" + Loc.Current + "): rombo de " + zone.Name + " sin mostrar: " + reason + ".");
                     }
                 }
 
@@ -114,8 +135,22 @@ namespace HollowKnightRPG
             labelObject.layer = text.gameObject.layer;
             labelObject.transform.SetParent(root.transform, false);
             TMProOld.TextMeshPro label = labelObject.AddComponent<TMProOld.TextMeshPro>();
-            label.font = text.font;
-            label.fontSharedMaterial = text.fontSharedMaterial;
+            // 1.0.3: el numero va con la fuente normal del mapa (la de los idiomas latinos). Las fuentes que el juego
+            // pone en ruso, chino, japones y coreano no traen todos los numeros (en ruso faltaba el 9).
+            TMProOld.TMP_FontAsset digitFont = text.font;
+            Material digitMaterial = text.fontSharedMaterial;
+            ChangeFontByLanguage byLanguage = text.GetComponent<ChangeFontByLanguage>();
+            if (byLanguage != null && byLanguage.defaultFont != null)
+            {
+                digitFont = byLanguage.defaultFont;
+                digitMaterial = byLanguage.defaultFont.material;
+            }
+
+            label.font = digitFont;
+            if (digitMaterial != null)
+            {
+                label.fontSharedMaterial = digitMaterial;
+            }
             label.alignment = TMProOld.TextAlignmentOptions.Center;
             label.enableWordWrapping = false;
             label.richText = false;
@@ -146,18 +181,28 @@ namespace HollowKnightRPG
         // 0.1.22: el rombo se coloca con coordenadas del mundo usando la pieza de la zona (las imagenes hermanas del
         // nombre dentro de "Wide Map/<Zona>"): en la 0.1.21 se usaba la caja del texto y salia corrido. Si la zona no
         // tiene imagenes, se usa la caja que dibuja el propio texto.
-        private static bool PlaceWorldZoneBadge(TMProOld.TMP_Text text, WorldZoneBadge badge, MapBadge zone, int playerLevel)
+        private static bool PlaceWorldZoneBadge(TMProOld.TMP_Text text, WorldZoneBadge badge, MapBadge zone, int playerLevel, out string reason)
         {
+            reason = null;
             Renderer textRenderer = text.GetComponent<Renderer>();
             if (textRenderer == null || badge.Fill == null || badge.Fill.sprite == null)
             {
+                reason = "sin renderer o sin sprite";
                 return false;
             }
 
             Bounds nameBounds = textRenderer.bounds;
+            bool hasPieceBounds = true;
             if (nameBounds.size.y <= 0.0001f)
             {
-                return false;
+                // 1.0.3: en chino y coreano la caja del texto puede medir 0; con la pieza de la zona basta.
+                Bounds pieceProbe;
+                hasPieceBounds = TryGetZonePieceBounds(text, badge, out pieceProbe);
+                if (!hasPieceBounds)
+                {
+                    reason = "caja del nombre vacia y sin pieza";
+                    return false;
+                }
             }
 
             // 0.1.23: tamaño fijo para todos (la caja del texto no es fiable: mide lo mismo en todas las zonas) y
@@ -169,7 +214,7 @@ namespace HollowKnightRPG
             if (TryGetZonePieceBounds(text, badge, out piece))
             {
                 Vector2 offset;
-                string pieceName = text.transform.parent != null ? text.transform.parent.name : string.Empty;
+                string pieceName = ZonePiece(text.transform) != null ? ZonePiece(text.transform).name : string.Empty;
                 ZoneBadgeOffsets.TryGetValue(pieceName, out offset);
                 world = new Vector3(piece.center.x + offset.x, piece.center.y + offset.y, text.transform.position.z);
             }
@@ -204,6 +249,11 @@ namespace HollowKnightRPG
             badge.Fill.color = new Color(0.02f, 0.02f, 0.025f, 0.9f * alpha);
             badge.Ring.color = new Color(ring.r, ring.g, ring.b, alpha);
             badge.Label.color = new Color(0.96f, 0.93f, 0.84f, alpha);
+            if (alpha <= 0.01f)
+            {
+                reason = "nombre transparente (alfa " + alpha.ToString("0.00") + ")";
+            }
+
             return alpha > 0.01f;
         }
 
@@ -234,7 +284,7 @@ namespace HollowKnightRPG
         private static bool TryGetZonePieceBounds(TMProOld.TMP_Text text, WorldZoneBadge badge, out Bounds bounds)
         {
             bounds = new Bounds();
-            Transform zoneRoot = text.transform.parent;
+            Transform zoneRoot = ZonePiece(text.transform);
             if (zoneRoot == null)
             {
                 return false;
@@ -287,7 +337,7 @@ namespace HollowKnightRPG
                     continue;
                 }
 
-                wide = wide ?? (text.transform.parent != null ? text.transform.parent.parent : null);
+                wide = wide ?? (ZonePiece(text.transform) != null ? ZonePiece(text.transform).parent : null);
                 Renderer r = text.GetComponent<Renderer>();
                 WorldZoneBadge badge = null;
                 for (int b = 0; b < overviewBadges.Count && b < overviewNames.Count; b++)
@@ -299,7 +349,7 @@ namespace HollowKnightRPG
                 }
                 Bounds piece = new Bounds();
                 bool hasPiece = badge != null && TryGetZonePieceBounds(text, badge, out piece);
-                sb.Append("\n  ").Append(text.transform.parent != null ? text.transform.parent.name : text.name)
+                sb.Append("\n  ").Append(ZonePiece(text.transform) != null ? ZonePiece(text.transform).name : text.name)
                     .Append(": nombre pos=").Append(V(text.transform.position))
                     .Append(" malla=").Append(r != null ? V(r.bounds.center) + " tam=" + V(r.bounds.size) : "-")
                     .Append(" pieza=").Append(hasPiece ? V(piece.center) + " tam=" + V(piece.size) : "-")

@@ -3,7 +3,7 @@
 Registro de lo que se ha probado jugando con el mod (Hollow Knight original, BepInEx 5) y de lo que
 está corregido pero aún falta confirmar en partida. Se actualiza con cada sesión de pruebas.
 
-**Última actualización:** 8 de diciembre de 2026 · versión 1.0.0
+**Última actualización:** 12 de diciembre de 2026 · versión 1.1.0
 
 ## Entorno de prueba
 
@@ -13,6 +13,19 @@ está corregido pero aún falta confirmar en partida. Se actualiza con cada sesi
   algunas pruebas) y **BonfireTeleport 1.0.1** (viajar entre bancos).
 - Nota: parte de las pruebas finales se hicieron con invencibilidad, así que lo que depende de recibir daño
   (Segundo aliento, Guardia) se probó menos que el resto.
+
+## Probado y confirmado (1.1.0: traducción y barras)
+
+- Los 11 idiomas del juego probados (1.0.2-1.0.6b): francés, alemán, italiano, portugués, ruso, chino simplificado,
+  chino tradicional, japonés, coreano, español e inglés. Menú RPG, pestaña RPG, avisos, combo, barra de EXP, mapa y
+  pantalla de partidas en el idioma del juego, sin mezclar idiomas y sin cuadros en vez de letras.
+- Cambio de idioma con el juego abierto: la leyenda del RESUMEN y los controles ya cambian (antes se quedaban en el
+  idioma con el que se creó el menú).
+- Rombos de nivel del mapa en todos los idiomas; el número del rombo con la fuente normal del mapa (en ruso faltaba el 9).
+- "GEO", "pt" y "COMBO" traducidos (1.0.2-1.0.5).
+- Barras (1.0.6b): EXP de ESTADÍSTICAS y del juego con extremos redondos, todas las barras redondas sin bordes
+  pixelados (también la de los jefes) y rombo de nivel de la barra de EXP más grande.
+- La tecla F7 de vista previa de la interfaz (1.0.5b-1.0.6b) se usó para las pruebas y se quitó en la 1.1.0.
 
 ## Probado y confirmado
 
@@ -157,6 +170,7 @@ está corregido pero aún falta confirmar en partida. Se actualiza con cada sesi
 - El mod sale en el idioma del juego desde el primer momento (0.1.94: "Idioma del juego: ES" en el registro).
 - HITOS al reasignar: los hitos perdidos vuelven a quedar con candado y la ruptura se repite al recuperarlos (0.1.92,
   confirmado en la 1.0.0).
+- Pantalla de partidas: "RPG Level" en inglés en vez de "Nivel RPG" (corregido dentro de la 1.0.0, pendiente de ver).
 - Juego en inglés (1.0.0): pestaña RPG, ESTADÍSTICAS, HITOS, ASCENSIÓN y RESUMEN en inglés, sin textos en español ni
   textos fuera de su sitio.
 

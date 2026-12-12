@@ -234,6 +234,7 @@ namespace HollowKnightRPG
     {
         private readonly Text legacy;
         private readonly TextMeshProUGUI tmp;
+        private Font baseFont;
 
         private UiLabel(GameObject gameObject, Text legacy, TextMeshProUGUI tmp)
         {
@@ -258,6 +259,13 @@ namespace HollowKnightRPG
                 }
                 else
                 {
+                    // 1.1.0: en chino, japones, coreano y ruso se cambia a una fuente del sistema con esos caracteres.
+                    Font font = LangFonts.For(baseFont);
+                    if (font != null && legacy.font != font)
+                    {
+                        legacy.font = font;
+                    }
+
                     legacy.text = value;
                 }
             }
@@ -365,7 +373,9 @@ namespace HollowKnightRPG
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.verticalOverflow = VerticalWrapMode.Overflow;
             text.raycastTarget = false;
-            return new UiLabel(legacyObject, text, null);
+            UiLabel created = new UiLabel(legacyObject, text, null);
+            created.baseFont = fallbackFont;
+            return created;
         }
 
         private static TextAlignmentOptions ToAlignment(TextAnchor anchor)

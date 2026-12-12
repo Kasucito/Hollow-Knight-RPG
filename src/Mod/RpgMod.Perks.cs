@@ -33,7 +33,7 @@ namespace HollowKnightRPG
         internal string[] LevelsEs, LevelsEn;
         internal string Name { get { return Loc.T(NameEs, NameEn); } }
         internal string Branch { get { return Loc.T(BranchEs, BranchEn); } }
-        internal string[] Levels { get { return Loc.Spanish ? LevelsEs : LevelsEn; } }
+        internal string[] Levels { get { return Loc.Array(LevelsEs, LevelsEn); } }
         internal int MaxLevel { get { return Costs.Length; } }
     }
 

@@ -81,13 +81,16 @@ namespace HollowKnightRPG
                 new Vector2(0.8f, 0.842f), bodySize * 1.12f, TextAnchor.MiddleCenter, LabelFont.Heading);
             levelLabel.AddShadow();
 
+            // 1.0.6: barra de grosor fijo con extremos redondos, como las barras de las estadisticas.
             RectTransform expBack = CreateRect(
-                "Experience Bar", statsContent, new Vector2(0.1f, 0.777f), new Vector2(0.9f, 0.782f));
+                "Experience Bar", statsContent, new Vector2(0.1f, 0.7795f), new Vector2(0.9f, 0.7795f));
+            expBack.sizeDelta = new Vector2(0f, ExpPageBarThickness);
             Image expBackImage = expBack.gameObject.AddComponent<Image>();
-            expBackImage.sprite = SolidSprite();
             expBackImage.color = new Color(1f, 1f, 1f, 0.16f);
             expBackImage.raycastTarget = false;
+            MakePill(expBackImage, ExpPageBarThickness);
             Image expFill = CreateDecorativeImage(expBack, "Experience Fill", Vector2.zero, Vector2.one, TextBright);
+            MakePill(expFill, ExpPageBarThickness);
             experienceFill = expFill.rectTransform;
             experienceHead = CreateRect("Experience Head", expBack, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f));
             experienceHead.sizeDelta = new Vector2(16f, 16f);
@@ -212,11 +215,11 @@ namespace HollowKnightRPG
 
             // 0.1.68: los controles van abajo del todo, debajo del marco del inventario (fuera del panel).
             // (sin separador de controles)
-            UiLabel controls = statsControls = CreateAnchoredLabel(
-                statsRoot, "Controls",
-                Loc.T("L3 / F6  CERRAR      ARRIBA / ABAJO  ELEGIR      Z / A  ASIGNAR", "L3 / F6  CLOSE      UP / DOWN  SELECT      Z / A  ASSIGN"),
+            UiLabel controls = statsControls = Localize(CreateAnchoredLabel(
+                statsRoot, "Controls", string.Empty,
                 new Vector2(0.15f, 0.012f), new Vector2(0.85f, 0.052f),
-                smallSize, TextAnchor.MiddleCenter);
+                smallSize, TextAnchor.MiddleCenter),
+                "L3 / F6  CERRAR      ARRIBA / ABAJO  ELEGIR      Z / A  ASIGNAR", "L3 / F6  CLOSE      UP / DOWN  SELECT      Z / A  ASSIGN");
             controls.color = new Color(0.7f, 0.7f, 0.73f, 1f);
             CreateTabLabels(smallSize);
             CreateMilestonesPage(bodySize, smallSize);
@@ -236,6 +239,7 @@ namespace HollowKnightRPG
         private const float StatBarRight = 0.875f;
         private const float StatBarY = 0.46f;
         private const float StatBarThickness = 6f;
+        private const float ExpPageBarThickness = 5f;
 
         private RectTransform CreateStatBar(RectTransform row)
         {
@@ -450,7 +454,7 @@ namespace HollowKnightRPG
             int cost = data.AscensionGeoCost;
             ascensionButton.interactable = true;
             ascensionLabel.text = maxed ? Loc.T("ASCENSIÓN MÁXIMA", "MAX ASCENSION") : Loc.T("ASCENDER", "ASCEND");
-            ascensionCost.text = maxed ? string.Empty : cost + " GEO";
+            ascensionCost.text = maxed ? string.Empty : cost + " " + Loc.T("GEO", "GEO");
 
             int nextCap = Mathf.Min(ProgressionData.MaxLevel, data.LevelCap + 10);
             ascensionNote.text = maxed ? string.Empty : Loc.T("Habilidades en la pestaña ASCENSIÓN", "Skills are in the ASCENSION tab");
@@ -464,7 +468,7 @@ namespace HollowKnightRPG
             }
             else if (!affordable)
             {
-                ascensionDetail.text = Loc.T("Tope alcanzado   ·   necesitas ", "Cap reached   ·   you need ") + cost + " Geo";
+                ascensionDetail.text = Loc.T("Tope alcanzado   ·   necesitas ", "Cap reached   ·   you need ") + cost + " " + Loc.T("Geo", "Geo");
             }
             else if (!atBench)
             {

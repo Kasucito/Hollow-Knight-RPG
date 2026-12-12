@@ -9,7 +9,7 @@ namespace HollowKnightRPG
     public sealed partial class RpgMenu
     {
         private const float ExpBarWidth = 520f;
-        private const float ExpBarHeight = 4f;
+        private const float ExpBarHeight = 5f;   // 1.0.6: un poco mas gruesa, con extremos redondos
         private const float ExpBarBottom = 26f;
         private const float ExpBarHold = 3f;
 
@@ -172,30 +172,32 @@ namespace HollowKnightRPG
             line.anchoredPosition = new Vector2(0f, 6f);
             Image shade = CreateDecorativeImage(line, "Shade", new Vector2(-0.02f, -2f), new Vector2(1.02f, 3f), new Color(0f, 0f, 0f, 0.45f));
             shade.sprite = GlowSprite();
-            Image track = CreateDecorativeImage(line, "Track", new Vector2(0f, 0.25f), new Vector2(1f, 0.75f), new Color(1f, 1f, 1f, 0.18f));
-            track.sprite = SolidSprite();
+            // 1.0.6: fondo, ganancia y relleno con extremos redondos, como las demas barras.
+            Image track = CreateDecorativeImage(line, "Track", Vector2.zero, Vector2.one, new Color(1f, 1f, 1f, 0.16f));
+            MakePill(track, ExpBarHeight);
             Image gain = CreateDecorativeImage(line, "Gain", Vector2.zero, Vector2.one, new Color(1f, 0.82f, 0.45f, 1f));
-            gain.sprite = SolidSprite();
+            MakePill(gain, ExpBarHeight);
             expBarGain = gain.rectTransform;
             Image fill = CreateDecorativeImage(line, "Fill", Vector2.zero, Vector2.one, new Color(0.98f, 0.96f, 0.9f, 1f));
-            fill.sprite = SolidSprite();
+            MakePill(fill, ExpBarHeight);
             expBarFill = fill.rectTransform;
             expBarFlash = CreateDecorativeImage(line, "Flash", new Vector2(-0.01f, -1.5f), new Vector2(1.01f, 2.5f), new Color(1f, 1f, 1f, 0f));
             expBarFlash.sprite = GlowSprite();
 
             // Rombo con el nivel a la izquierda.
             expBarBadge = CreateRect("Badge", expBarRoot, new Vector2(0f, 0f), new Vector2(0f, 0f));
-            expBarBadge.sizeDelta = new Vector2(34f, 34f);
-            expBarBadge.anchoredPosition = new Vector2(-24f, 8f);
+            // 1.0.6: rombo mas grande (antes 34).
+            expBarBadge.sizeDelta = new Vector2(48f, 48f);
+            expBarBadge.anchoredPosition = new Vector2(-32f, 6f + ExpBarHeight * 0.5f);
             Image badgeBack = CreateDecorativeImage(expBarBadge, "Back", Vector2.zero, Vector2.one, new Color(0f, 0f, 0f, 0.7f));
             badgeBack.sprite = IconFactory.Get(IconKind.DiamondFill);
             badgeBack.preserveAspect = true;
             Image badgeRing = CreateDecorativeImage(expBarBadge, "Ring", Vector2.zero, Vector2.one, new Color(1f, 0.86f, 0.52f, 1f));
             badgeRing.sprite = IconFactory.Get(IconKind.DiamondRing);
             badgeRing.preserveAspect = true;
-            expBarLevel = CreateAnchoredLabel(expBarBadge, "Level", "", Vector2.zero, Vector2.one, 17f, TextAnchor.MiddleCenter, LabelFont.Heading);
-            expBarLevel.rectTransform.offsetMin = new Vector2(-20f, -10f);
-            expBarLevel.rectTransform.offsetMax = new Vector2(20f, 10f);
+            expBarLevel = CreateAnchoredLabel(expBarBadge, "Level", "", Vector2.zero, Vector2.one, 22f, TextAnchor.MiddleCenter, LabelFont.Heading);
+            expBarLevel.rectTransform.offsetMin = new Vector2(-24f, -12f);
+            expBarLevel.rectTransform.offsetMax = new Vector2(24f, 12f);
             expBarLevel.CenterByGeometry();
             expBarLevel.color = new Color(0.98f, 0.96f, 0.9f, 1f);
 

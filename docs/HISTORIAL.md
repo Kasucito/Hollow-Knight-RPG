@@ -239,3 +239,13 @@ El proyecto apunta al juego de Steam en su ruta predeterminada si no se configur
 ## Idioma (0.1.93)
 - El mod sigue el idioma de las opciones del juego: en español si el juego está en español y en inglés con cualquier otro idioma. El cambio se aplica al momento.
 - Las descripciones del archivo de configuración de BepInEx incluyen el texto en inglés (línea "EN:").
+
+## 1.1.0 (versiones de prueba 1.0.2 a 1.0.6b)
+
+- 1.0.2: traducción embebida (LocTable.cs, clave = texto inglés) a francés, alemán, italiano, portugués, ruso, chino,
+  japonés y coreano; fuentes de Windows por idioma; decimales con coma; leyenda del RESUMEN y controles con Localize.
+- 1.0.3: chino tradicional (ZH_TW) aparte; los nombres de zona del mapa se reconocen por su pieza ("Wide Map/<pieza>").
+- 1.0.4: el número del rombo del mapa usa la fuente por defecto (ChangeFontByLanguage.defaultFont); diagnóstico de rombos.
+- 1.0.5: "COMBO" traducido. 1.0.5b: tecla F7 de vista previa de la interfaz (solo pruebas).
+- 1.0.6b: barras de EXP con extremos redondos; cápsula de 512x256 con mipmaps; rombo de la barra de EXP más grande.
+- 1.1.0: sin la tecla F7.

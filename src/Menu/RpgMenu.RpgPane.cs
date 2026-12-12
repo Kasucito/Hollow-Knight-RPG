@@ -34,7 +34,7 @@ namespace HollowKnightRPG
         {
             "Spend your points", "Achievements and rewards", "Skill tree", "Your run in numbers"
         };
-        private static string[] RpgPaneButtonHints { get { return Loc.Spanish ? RpgPaneButtonHintsEs : RpgPaneButtonHintsEn; } }
+        private static string[] RpgPaneButtonHints { get { return Loc.Array(RpgPaneButtonHintsEs, RpgPaneButtonHintsEn); } }
 
         // 0.1.64: mismo ritmo que las pestañas del juego (unos 0,4 s y la pantalla entera).
         private const float RpgPaneSlideTime = 0.4f;

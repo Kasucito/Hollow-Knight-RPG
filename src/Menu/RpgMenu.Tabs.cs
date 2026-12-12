@@ -16,7 +16,7 @@ namespace HollowKnightRPG
         private const int TabCount = 4;
         private static readonly string[] TabNamesEs = { "ESTADÍSTICAS", "HITOS", "ASCENSIÓN", "RESUMEN" };
         private static readonly string[] TabNamesEn = { "STATS", "MILESTONES", "ASCENSION", "SUMMARY" };
-        private static string[] TabNames { get { return Loc.Spanish ? TabNamesEs : TabNamesEn; } }
+        private static string[] TabNames { get { return Loc.Array(TabNamesEs, TabNamesEn); } }
 
         private RectTransform milestonesContent;
         private readonly List<MilestoneLine> milestoneLines = new List<MilestoneLine>();
@@ -932,9 +932,8 @@ namespace HollowKnightRPG
             }
             else if (data.Level < row.Skill.Unlocks[level])
             {
-                ShowRespecMessage(Loc.Spanish
-                    ? "El nivel " + (level + 1) + " de " + row.Skill.Name + " se desbloquea al nivel " + row.Skill.Unlocks[level]
-                    : row.Skill.Name + " level " + (level + 1) + " unlocks at level " + row.Skill.Unlocks[level]);
+                ShowRespecMessage(Loc.F("El nivel {1} de {0} se desbloquea al nivel {2}", "{0} level {1} unlocks at level {2}",
+                    row.Skill.Name, level + 1, row.Skill.Unlocks[level]));
             }
             else if (data.AscensionPoints < row.Skill.Costs[level])
             {

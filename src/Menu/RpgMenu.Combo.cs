@@ -213,7 +213,7 @@ namespace HollowKnightRPG
 
             // "COMBO" a la izquierda del rombo, con la linea del margen y los tramos debajo.
             float textRight = -size - 14f;
-            comboWord = CreateLabel(comboRoot, "Word", "COMBO", 30f, TextAnchor.MiddleRight, LabelFont.Heading);
+            comboWord = Localize(CreateLabel(comboRoot, "Word", string.Empty, 30f, TextAnchor.MiddleRight, LabelFont.Heading), "COMBO", "COMBO");   // 1.0.5: traducido
             comboWord.rectTransform.anchorMin = new Vector2(1f, 0.5f);
             comboWord.rectTransform.anchorMax = new Vector2(1f, 0.5f);
             comboWord.rectTransform.pivot = new Vector2(1f, 0.5f);

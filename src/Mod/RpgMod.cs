@@ -17,7 +17,7 @@ namespace HollowKnightRPG
     {
         internal const string PluginGuid = "hollowknight.rpg";
         private const string PluginName = "HollowKnightRPG";
-        internal const string PluginVersion = "1.0.0";
+        internal const string PluginVersion = "1.1.0";
 
         private static readonly FieldInfo AttackDurationField =
             typeof(HeroController).GetField("attackDuration", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -2080,7 +2080,7 @@ namespace HollowKnightRPG
                 // 1.0.0: en el idioma del juego (antes salia "Nivel RPG" tambien en ingles).
                 string levelMarker = Loc.T("  ·  Nivel RPG ", "  ·  RPG Level ");
                 string text = completionText.text ?? string.Empty;
-                foreach (string marker in new[] { "  ·  Nivel RPG ", "  ·  RPG Level " })
+                foreach (string marker in Loc.AllVariants("  ·  Nivel RPG ", "  ·  RPG Level "))
                 {
                     int markerIndex = text.IndexOf(marker, StringComparison.Ordinal);
                     if (markerIndex >= 0)

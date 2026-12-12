@@ -38,7 +38,7 @@ namespace HollowKnightRPG
             int cost = data.RespecGeoCost;
             if (PlayerData.instance == null || PlayerData.instance.geo < cost)
             {
-                ShowRespecMessage(Loc.T("Reasignar cuesta ", "Respec costs ") + cost + " Geo");
+                ShowRespecMessage(Loc.T("Reasignar cuesta ", "Respec costs ") + cost + " " + Loc.T("Geo", "Geo"));
                 PlayUiSound(UiSound.Error);
                 return;
             }
@@ -46,7 +46,7 @@ namespace HollowKnightRPG
             if (now > respecConfirmUntil)
             {
                 respecConfirmUntil = now + 3f;
-                ShowRespecMessage(Loc.T("Pulsa otra vez para devolver todos tus puntos por ", "Press again to refund all your points for ") + cost + " Geo");
+                ShowRespecMessage(Loc.T("Pulsa otra vez para devolver todos tus puntos por ", "Press again to refund all your points for ") + cost + " " + Loc.T("Geo", "Geo"));
                 PlayUiSound(UiSound.Select);
                 return;
             }
