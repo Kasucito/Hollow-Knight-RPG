@@ -1,4 +1,4 @@
-# Hollow Knight RPG — v1.1.0
+# Hollow Knight RPG — v1.1.1
 
 Mod RPG para **Hollow Knight original** (no Silksong). Se carga con **BepInEx 5** y Harmony; no necesita la Modding API
 ni Scarab. Traducido a los 11 idiomas del juego: sale en el idioma elegido en las opciones.
@@ -16,13 +16,13 @@ the game's languages and follows the language chosen in the options. English sum
 
 ## Descarga
 
-Descarga `HollowKnightRPG-1.1.0.zip` desde la página de **Releases** de este repositorio (o desde Nexus Mods).
+Descarga `HollowKnightRPG-1.1.1.zip` desde la página de **Releases** de este repositorio (o desde Nexus Mods).
 
 ## Instalación
 
 1. Instala **BepInEx 5** (x64) en la carpeta del juego (`...\steamapps\common\Hollow Knight`).
 2. Abre el juego una vez con BepInEx para que cree sus carpetas.
-3. Descomprime `HollowKnightRPG-1.1.0.zip` en la carpeta del juego. Queda
+3. Descomprime `HollowKnightRPG-1.1.1.zip` en la carpeta del juego. Queda
    `Hollow Knight\BepInEx\plugins\HollowKnightRPG.dll`.
 
 Para desinstalar, borra ese DLL. El progreso RPG está en `BepInEx\config\hollowknight.rpg.partidaN.cfg`, uno por cada

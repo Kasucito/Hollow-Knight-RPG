@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.1 — correcciones / fixes
+
+- Regeneración de máscaras: la cuenta atrás solo corre mientras falta una máscara y se reinicia con la vida llena. Antes
+  seguía corriendo con la vida llena y el primer golpe se curaba al instante.
+- Aceptar con teclado en la pestaña RPG, asignar puntos y comprar habilidades: ahora también con la tecla de saltar
+  (aunque esté cambiada), Z, espacio e Intro del teclado numérico. Antes, con la tecla de saltar cambiada, las tarjetas
+  no se abrían.
+- *Mask regeneration no longer heals the first hit instantly (the countdown only runs while a mask is missing).
+  Cards, stat points and skills now also accept your jump key (even if remapped), Z, Space and Numpad Enter.*
+
 ## 1.1.0 — traducción a todos los idiomas / all languages
 
 - El mod sale en los 11 idiomas del juego: español, inglés, francés, alemán, italiano, portugués (Brasil), ruso, chino
